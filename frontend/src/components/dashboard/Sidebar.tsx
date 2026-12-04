@@ -1,17 +1,11 @@
 import { useState } from 'react';
 import { Menu, Calendar, LogOut } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 const Sidebar = () => {
     const [open, setOpen] = useState(false);
     const { logout } = useAuth();
-    const navigate = useNavigate();
-
-    const handleLogout = async () => {
-        await logout();
-        navigate('/');
-    };
 
     return (
         <>
@@ -31,7 +25,7 @@ const Sidebar = () => {
                         </Link>
                     </nav>
 
-                    <button onClick={handleLogout} className="flex items-center gap-3 mt-auto">
+                    <button onClick={logout} className="flex items-center gap-3 mt-auto">
                         <LogOut size={20} /> Salir
                     </button>
                 </aside>

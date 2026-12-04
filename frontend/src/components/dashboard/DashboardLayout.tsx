@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { Menu, X, LogOut, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -17,13 +17,7 @@ interface Props {
 
 const DashboardLayout = ({ title, navItems, children }: Props) => {
     const { user, logout } = useAuth();
-    const navigate = useNavigate();
     const [open, setOpen] = useState(false);
-
-    const handleLogout = async () => {
-        await logout();
-        navigate('/');
-    };
 
     const iniciales =
         user?.nombreCompleto
@@ -59,7 +53,7 @@ const DashboardLayout = ({ title, navItems, children }: Props) => {
             </nav>
 
             <button
-                onClick={handleLogout}
+                onClick={logout}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-100 mt-auto"
             >
                 <LogOut size={18} /> Cerrar sesión
