@@ -1,4 +1,5 @@
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, startTransition, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { authApi } from '@/api/authApi';
 import { tokenStorage } from '@/utils/tokenStorage';
 import type { User, LoginRequest, RegisterRequest } from '@/types/auth.types';
@@ -9,6 +10,8 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
+    // AuthProvider está dentro de BrowserRouter (ver main.tsx), así que puede navegar.
+    const navigate = useNavigate();
     const [user, setUser] = useState<User | null>(null);
     // El estado inicial ya depende de si hay token: si no hay, no hay nada que cargar.
     const [loading, setLoading] = useState(() => tokenStorage.get() !== null);
@@ -47,6 +50,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         return usuario;
     };
 
+    // Cierra la sesión y lleva a la portada (BUG-12). React Router navega dentro de una transición de React,
+    // que se pinta después de lo urgente. Si setUser(null) fuera aparte, React pintaría antes la página privada
+    // sin usuario, y ProtectedRoute mandaría al login. En la misma transición, las dos cosas se pintan juntas.
     const logout = async () => {
         try {
             await authApi.logout();
@@ -54,7 +60,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
             /* ignore */
         } finally {
             tokenStorage.remove();
-            setUser(null);
+            startTransition(() => {
+                setUser(null);
+                navigate('/');
+            });
         }
     };
 
