@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, UserCircle, Search, Calendar, FileText } from 'lucide-react';
+import { Search, Calendar } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Sidebar from '@/components/dashboard/Sidebar';
 import AppointmentCard from '@/components/dashboard/AppointmentCard';
@@ -27,10 +27,10 @@ const DashboardPage = () => {
 
     return (
         <div className="min-h-screen bg-white">
-            <header className="flex items-center justify-between p-4 gap-4 border-b">
+            <header className="flex items-center p-4 gap-4 border-b">
                 <Sidebar />
 
-                <div className="flex-1 max-w-xl relative">
+                <div className="flex-1 max-w-xl mx-auto relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
                     <input
                         type="search"
@@ -39,15 +39,6 @@ const DashboardPage = () => {
                         placeholder="Buscar..."
                         className="w-full bg-blue-100 rounded-full pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
                     />
-                </div>
-
-                <div className="flex items-center gap-3">
-                    <button className="bg-primary text-white p-2 rounded-full" aria-label="Notificaciones">
-                        <Bell size={20} />
-                    </button>
-                    <button aria-label="Perfil">
-                        <UserCircle size={36} className="text-primary" />
-                    </button>
                 </div>
             </header>
 
@@ -76,10 +67,6 @@ const DashboardPage = () => {
                         <Calendar size={48} className="text-primary" />
                         <span className="text-sm font-medium">Reservar cita médica</span>
                     </Link>
-                    <button className="border rounded-lg p-6 flex flex-col items-center gap-2 hover:shadow-md transition">
-                        <FileText size={48} className="text-primary" />
-                        <span className="text-sm font-medium">Mis documentos</span>
-                    </button>
                 </section>
             </main>
         </div>
