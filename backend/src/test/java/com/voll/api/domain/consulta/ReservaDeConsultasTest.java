@@ -351,7 +351,7 @@ class ReservaDeConsultasTest {
     }
 
     private static Paciente paciente(Long id) {
-        return new Paciente(id, "Luis Pérez", true, null, null, null, null);
+        return new Paciente(id, "Luis Pérez", true, null, null, null, null, null, null);
     }
 
     private static Consulta consultaProgramada(Medico medico, Paciente paciente) {

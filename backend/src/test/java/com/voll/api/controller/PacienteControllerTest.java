@@ -1,5 +1,6 @@
 package com.voll.api.controller;
 
+import com.voll.api.domain.paciente.DatosCodigoDeActivacion;
 import com.voll.api.domain.paciente.DatosDetallePaciente;
 import com.voll.api.domain.paciente.PacienteService;
 import com.voll.api.domain.usuario.Rol;
@@ -11,6 +12,7 @@ import com.voll.api.infra.security.TokenService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +24,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDateTime;
 
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
@@ -42,7 +46,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * docs/revisiones/0001-revision-inicial.md. Usa la seguridad real (SecurityConfigurations, SecurityFilter,
  * TokenService y los @PreAuthorize del controlador); solo se simulan la base de datos (UsuarioRepository) y
  * PacienteService. También prueba que la lista de pacientes (GET /pacientes) entiende el orden que pide el
- * frontend desde BUG-07.
+ * frontend desde BUG-07, y que solo recepción y los administradores generan el código con el que un paciente de
+ * mostrador activa su cuenta web (POST /pacientes/{id}/codigo-activacion, BUG-11).
  */
 @WebMvcTest(controllers = PacienteController.class,
         properties = "api.security.token.secret=secreto-solo-para-pruebas")
@@ -114,6 +119,43 @@ class PacienteControllerTest {
                 .andExpect(status().isOk());
 
         verify(pacienteService).listar(PageRequest.of(1, 10, Sort.by("nombre", "id")));
+    }
+
+    // ----- El código para activar la cuenta web (BUG-11) -----
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"RECEPCIONISTA", "ADMINISTRADOR"})
+    @DisplayName("Recepción y los administradores generan el código de un paciente: responde 200 con el código")
+    void recepcionGeneraElCodigo(Rol rol) throws Exception {
+        when(pacienteService.generarCodigoDeActivacion(5L)).thenReturn(new DatosCodigoDeActivacion(
+                "K7MX-3QPA", CORREO_PACIENTE, LocalDateTime.of(2026, 12, 12, 10, 0)));
+
+        mvc.perform(post("/pacientes/5/codigo-activacion")
+                        .header("Authorization", tokenDe(rol)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.codigo").value("K7MX-3QPA"))
+                .andExpect(jsonPath("$.correo").value(CORREO_PACIENTE))
+                .andExpect(jsonPath("$.vence").value("2026-12-12T10:00:00"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"PACIENTE", "MEDICO"})
+    @DisplayName("Un paciente o un médico no pueden generar códigos: responde 403")
+    void otrosRolesNoGeneranCodigos(Rol rol) throws Exception {
+        mvc.perform(post("/pacientes/5/codigo-activacion")
+                        .header("Authorization", tokenDe(rol)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(pacienteService);
+    }
+
+    @Test
+    @DisplayName("Sin iniciar sesión no se puede generar un código: responde 401")
+    void sinSesionNoHayCodigo() throws Exception {
+        mvc.perform(post("/pacientes/5/codigo-activacion"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(pacienteService);
     }
 
     // Un alta por mostrador con datos de ejemplo, que solo cambia en el correo (null va como null en el JSON).

@@ -12,13 +12,22 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+
 @Service
 @RequiredArgsConstructor
 public class PacienteService {
 
+    // Cuánto sirve el código para activar la cuenta web (BUG-11), desde que recepción lo genera.
+    static final Duration VIGENCIA_DEL_CODIGO = Duration.ofDays(7);
+
     private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final Clock reloj;
 
     // 1) Auto-registro web: crea Paciente + Usuario (cuenta de acceso).
     @Transactional
@@ -60,6 +69,27 @@ public class PacienteService {
         var paciente = new Paciente(datos);
         pacienteRepository.save(paciente);
         return new DatosDetallePaciente(paciente);
+    }
+
+    // 3) Código para activar la cuenta web (BUG-11). El paciente de mostrador no tiene cuenta, y el registro web
+    // rechaza su DNI porque ya existe. Recepción, que lo ve en persona con su DNI, le da este código. Solo se ve en
+    // esta respuesta: en la base queda su huella BCrypt, como de las contraseñas. Generar otro reemplaza al anterior.
+    @Transactional
+    public DatosCodigoDeActivacion generarCodigoDeActivacion(Long id) {
+        var paciente = buscarActivo(id);
+        if (usuarioRepository.existsByPacienteId(id)) {
+            throw new ValidacionException("Este paciente ya tiene cuenta web: puede entrar con su correo");
+        }
+        // Su cuenta usará el correo de la ficha, y no puede haber dos cuentas con el mismo correo.
+        if (usuarioRepository.existsByCorreo(paciente.getEmail())) {
+            throw new ValidacionException("El correo de este paciente ya lo usa otra cuenta");
+        }
+
+        var codigo = CodigoDeActivacion.generar();
+        // Sin fracciones de segundo, que la columna DATETIME no guarda: así la respuesta dice lo mismo que la base.
+        var vence = LocalDateTime.now(reloj).plus(VIGENCIA_DEL_CODIGO).truncatedTo(ChronoUnit.SECONDS);
+        paciente.guardarCodigoDeActivacion(passwordEncoder.encode(codigo), vence);
+        return new DatosCodigoDeActivacion(CodigoDeActivacion.paraMostrar(codigo), paciente.getEmail(), vence);
     }
 
     public Page<DatosListaPaciente> listar(Pageable paginacion) {

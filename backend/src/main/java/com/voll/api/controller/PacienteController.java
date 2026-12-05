@@ -40,6 +40,13 @@ public class PacienteController {
         return ResponseEntity.created(uri).body(detalle);
     }
 
+    // Código para que un paciente de mostrador active su cuenta web (BUG-11). Solo se ve en esta respuesta.
+    @PostMapping("/{id}/codigo-activacion")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'RECEPCIONISTA')")
+    public ResponseEntity<DatosCodigoDeActivacion> generarCodigoDeActivacion(@PathVariable Long id) {
+        return ResponseEntity.ok(pacienteService.generarCodigoDeActivacion(id));
+    }
+
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'RECEPCIONISTA')")
     public ResponseEntity<Page<DatosListaPaciente>> listarPacientes(@PageableDefault(size = 10, sort = {"nombre"}) Pageable paginacion) {
