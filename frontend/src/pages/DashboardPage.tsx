@@ -6,7 +6,18 @@ import AppointmentCard from '@/components/dashboard/AppointmentCard';
 import Spinner from '@/components/ui/Spinner';
 import { appointmentsApi } from '@/api/appointmentsApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { formatFecha } from '@/utils/formatFecha';
 import type { Appointment } from '@/types/appointment.types';
+
+// Para buscar sin distinguir mayúsculas ni tildes: «Cardiología» y CARDIOLOGIA quedan las dos «cardiologia».
+// normalize('NFD') separa la letra de su tilde (á queda a + ´) y \p{M} borra esas marcas, también la de la ñ.
+const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+// Lo que muestra la tarjeta de una cita (médico, especialidad, fecha y hora), listo para comparar.
+const textoDeLaCita = (cita: Appointment) => {
+    const { fecha, hora } = formatFecha(cita.fecha);
+    return normalizar(`${cita.medicoNombre} ${cita.especialidad} ${fecha} ${hora}`);
+};
 
 const DashboardPage = () => {
     const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -23,6 +34,13 @@ const DashboardPage = () => {
             .finally(() => setLoading(false));
     }, []);
 
+    // El buscador filtra al escribir: quedan las citas que tienen todas las palabras buscadas, en cualquier orden.
+    const palabras = normalizar(query).split(/\s+/).filter(Boolean);
+    const visibles = appointments.filter((cita) => {
+        const texto = textoDeLaCita(cita);
+        return palabras.every((palabra) => texto.includes(palabra));
+    });
+
     if (loading) return <Spinner fullScreen />;
 
     return (
@@ -36,7 +54,7 @@ const DashboardPage = () => {
                         type="search"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Buscar..."
+                        placeholder="Buscar en tus citas..."
                         className="w-full bg-blue-100 rounded-full pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                 </div>
@@ -50,9 +68,11 @@ const DashboardPage = () => {
                         <p className="text-red-500 text-sm">{error}</p>
                     ) : appointments.length === 0 ? (
                         <p className="text-gray-500 text-sm">No tienes citas programadas todavía.</p>
+                    ) : visibles.length === 0 ? (
+                        <p className="text-gray-500 text-sm">Ninguna cita coincide con tu búsqueda.</p>
                     ) : (
                         <div className="space-y-3">
-                            {appointments.map((a) => (
+                            {visibles.map((a) => (
                                 <AppointmentCard key={a.id} appointment={a} />
                             ))}
                         </div>
