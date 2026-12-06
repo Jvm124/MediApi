@@ -12,12 +12,12 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
 
     // Solo cuenta las consultas con ese estado. Al reservar se pasa PROGRAMADA, porque una consulta
     // cancelada ya no ocupa el horario del médico (BUG-01).
-    boolean existsByIdMedicoIdAndFechaAndEstado(Long idMedico, LocalDateTime fecha, EstadoConsulta estado);
+    boolean existsByMedicoIdAndFechaAndEstado(Long idMedico, LocalDateTime fecha, EstadoConsulta estado);
 
     @Query("""
             SELECT COUNT(c) > 0 FROM Consulta c
-            WHERE c.idPaciente.id = :idPaciente
-              AND c.idMedico.especialidad = :especialidad
+            WHERE c.paciente.id = :idPaciente
+              AND c.medico.especialidad = :especialidad
               AND c.estado = :estado
               AND c.fecha BETWEEN :inicioDia AND :finDia
             """)
@@ -30,8 +30,8 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
 
     @Query("""
             SELECT c FROM Consulta c
-            JOIN FETCH c.idMedico
-            WHERE c.idPaciente.id = :idPaciente
+            JOIN FETCH c.medico
+            WHERE c.paciente.id = :idPaciente
               AND c.estado = :estado
             ORDER BY c.fecha ASC
             """)
@@ -40,8 +40,8 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
 
     @Query("""
             SELECT c FROM Consulta c
-            JOIN FETCH c.idPaciente
-            WHERE c.idMedico.id = :idMedico
+            JOIN FETCH c.paciente
+            WHERE c.medico.id = :idMedico
               AND c.estado = :estado
             ORDER BY c.fecha ASC
             """)

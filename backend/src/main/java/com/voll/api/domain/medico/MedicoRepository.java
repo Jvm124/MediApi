@@ -19,7 +19,16 @@ public interface MedicoRepository extends JpaRepository<Medico, Long> {
 
     // Un médico está libre si no tiene una consulta con ese estado a esa hora. Al reservar se pasa
     // PROGRAMADA, porque una consulta cancelada ya no ocupa el horario (BUG-01).
-    @Query(" SELECT m from Medico m  where m.activo =true and m.especialidad = :especialidad and m.id not in(select c.idMedico.id from Consulta c where c.fecha = :fecha and c.estado = :estado) order by rand() limit 1 ")
+    @Query("""
+            SELECT m FROM Medico m
+            WHERE m.activo = true
+              AND m.especialidad = :especialidad
+              AND m.id NOT IN (
+                  SELECT c.medico.id FROM Consulta c
+                  WHERE c.fecha = :fecha AND c.estado = :estado)
+            ORDER BY rand()
+            LIMIT 1
+            """)
     Medico elegirMedicoAleatorioDisponibleEnLaFecha(Especialidad especialidad, @NotNull @Future LocalDateTime fecha, EstadoConsulta estado);
 
     @Query("select m.activo from Medico m where m.id = :idMedico")
