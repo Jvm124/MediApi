@@ -61,6 +61,12 @@ Aquí queda lo que conversamos y evaluamos. Cuando una idea se vuelve decisión,
 - **Requisito:** que el correo sea el correcto. Si recepción lo escribió mal, el enlace le llegaría a otra persona; por eso, para activar la cuenta, hoy se eligió el código de recepción.
 - **A decidir** cuando haga falta recuperar contraseñas.
 
+### Por debatir — ¿Un usuario de MySQL para Flyway y otro para la aplicación?
+
+- **Hoy:** el backend entra a MySQL con un solo usuario, `vollmed_app`, que solo tiene permisos sobre `vollmed_api` ([ADR 0009](../adr/0009-perfiles-dev-y-prod.md)). Puede leer y escribir datos, y también crear, cambiar y borrar tablas, porque Flyway aplica las migraciones al arrancar.
+- **Idea:** en un servidor, que Flyway use un usuario con esos permisos (`spring.flyway.user` y `spring.flyway.password`) y la aplicación otro que solo lea y escriba datos. Así, quien lograra abusar de la aplicación no podría borrar tablas.
+- **A decidir** antes de desplegar.
+
 ## Hallazgos
 
 Los hallazgos que se vieron al armar el monorepo se confirmaron y ampliaron en la [revisión inicial](../revisiones/0001-revision-inicial.md) (ver SEC-06, BUG-08, BUG-09, CAL-02 y CAL-05). El seguimiento se hace ahí.
@@ -73,7 +79,7 @@ Los hallazgos que se vieron al armar el monorepo se confirmaron y ampliaron en l
 - [x] Subir la rama `chore/monorepo`, abrir el PR hacia `main` y fusionarlo (PR #6, con merge commit).
 - [ ] Archivar `Jvm124/Healthcare` en GitHub con un enlace a MediApi.
 - [x] Revisar errores, mejoras y seguridad del backend y del frontend: [revisión inicial](../revisiones/0001-revision-inicial.md).
-- [ ] Corregir los hallazgos por fases (plan en la revisión). Las fases 1 a 3 están hechas, y de la fase 4 quedan CAL-03 y CAL-06.
+- [ ] Corregir los hallazgos por fases (plan en la revisión). Las fases 1 a 3 están hechas, y de la fase 4 queda CAL-06.
 - [x] Pruebas del backend: JUnit 5 y Mockito, y Testcontainers para las que usan MySQL.
 - [ ] Pruebas del frontend con Vitest y Testing Library. Mientras tanto, los cambios grandes del frontend se comprueban en un Chrome sin ventana, con el backend simulado en una página de prueba fuera del proyecto.
 - [ ] `docker-compose.yml` en la raíz (MySQL + backend + frontend).
