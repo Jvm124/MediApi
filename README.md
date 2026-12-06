@@ -21,17 +21,29 @@ flowchart LR
 
 - Java 21 (Eclipse Temurin)
 - Node.js 24 y npm
-- MySQL 8 con una base de datos `vollmed_api`
+- MySQL 8 con una base de datos `vollmed_api` y un usuario solo para MediApi (abajo se explica cómo crearlo)
 
 ## Cómo levantarlo en local
 
 ### 1. Backend: abrir `backend/` en IntelliJ IDEA
 
+El backend no entra a MySQL como `root`, que puede tocar todas tus bases, sino con un usuario que solo tiene permisos sobre `vollmed_api`. Créalo una vez, conectado como `root` (por ejemplo, con MySQL Workbench), con tu propia contraseña en lugar de `cambia-esta-contrasenia`:
+
+```sql
+CREATE USER 'vollmed_app'@'localhost' IDENTIFIED BY 'cambia-esta-contrasenia';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES
+    ON vollmed_api.* TO 'vollmed_app'@'localhost';
+```
+
+Los permisos para crear y cambiar tablas son para Flyway, que aplica las migraciones al arrancar.
+
 Copia `backend/.env.example` como `backend/.env` y completa los valores, sin comillas ni tildes (el archivo explica el formato). El backend lee ese archivo al arrancar, así que no hace falta configurar nada en IntelliJ. Git ignora `.env`, así que tus valores no se suben.
 
 | Variable | Para qué |
 |---|---|
-| `DB_PASSWORD` | Contraseña del usuario de MySQL |
+| `DB_USERNAME` | Usuario de MySQL del backend: `vollmed_app` |
+| `DB_PASSWORD` | Contraseña de ese usuario |
+| `DB_URL` | Opcional: la URL de la base, si no es `jdbc:mysql://localhost/vollmed_api` |
 | `JWT_SECRET` | Secreto para firmar los tokens JWT: una cadena larga y aleatoria |
 | `ADMIN_EMAIL` | Correo del administrador inicial |
 | `ADMIN_PASSWORD` | Contraseña del administrador inicial, de al menos 8 caracteres |
