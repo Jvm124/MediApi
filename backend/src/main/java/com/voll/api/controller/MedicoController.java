@@ -25,7 +25,9 @@ public class MedicoController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public ResponseEntity registrar(@RequestBody @Valid DatosRegistroMedico datos, UriComponentsBuilder uriComponentsBuilder) {
+    public ResponseEntity<DatosDetalleMedico> registrar(
+            @RequestBody @Valid DatosRegistroMedico datos,
+            UriComponentsBuilder uriComponentsBuilder) {
         var detalle = medicoService.registrar(datos);
         var uri = uriComponentsBuilder.path("/medicos/{id}").buildAndExpand(detalle.id()).toUri();
         return ResponseEntity.created(uri).body(detalle);
@@ -54,21 +56,23 @@ public class MedicoController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public ResponseEntity actualizar(@PathVariable Long id, @RequestBody @Valid DatosActualizarMedico datos) {
+    public ResponseEntity<DatosDetalleMedico> actualizar(
+            @PathVariable Long id,
+            @RequestBody @Valid DatosActualizarMedico datos) {
         var medico = medicoService.actualizar(id, datos);
         return ResponseEntity.ok(medico);
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public ResponseEntity eliminarMedico(@PathVariable Long id) {
+    public ResponseEntity<Void> eliminarMedico(@PathVariable Long id) {
         medicoService.eliminar(id);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public ResponseEntity detallar(@PathVariable Long id) {
+    public ResponseEntity<DatosDetalleMedico> detallar(@PathVariable Long id) {
         var medico = medicoService.buscarPorId(id);
         return ResponseEntity.ok(medico);
     }

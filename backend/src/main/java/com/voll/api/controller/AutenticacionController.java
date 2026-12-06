@@ -30,7 +30,9 @@ public class AutenticacionController {
     private final LimiteDeIntentosDeLogin limiteDeIntentos;
 
     @PostMapping
-    public ResponseEntity iniciarSesion(@RequestBody @Valid DatosAutenticacion datos, HttpServletRequest request){
+    public ResponseEntity<DatosTokenJWT> iniciarSesion(
+            @RequestBody @Valid DatosAutenticacion datos,
+            HttpServletRequest request) {
         // Límite de intentos (SEC-04): los fallos se cuentan con el correo tal como está guardado y con la IP.
         var correo = autenticacionService.correoGuardado(datos.correo());
         var ip = request.getRemoteAddr();
