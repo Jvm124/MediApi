@@ -72,9 +72,10 @@ const CodigoWebDialog = ({ paciente, onCerrar }: Props) => {
                     <p className="mt-1 text-sm">
                         Vence el {vence.fecha} a las <span className="whitespace-nowrap">{vence.hora}</span>
                     </p>
+                    {/* MediApi no envía correos (ADR 0008): recepción entrega el código en persona. */}
                     <p className="mt-4 text-sm text-gray-500">
-                        Dáselo ahora: no se vuelve a mostrar. El paciente lo escribe con su DNI en «Activar
-                        cuenta», desde la página para iniciar sesión.
+                        Dáselo ahora, en persona: la app no lo envía por correo y no se vuelve a mostrar. El
+                        paciente lo escribe con su DNI en «Activar cuenta», desde la página para iniciar sesión.
                     </p>
                     <Button type="button" className="mt-6 w-full" onClick={cerrar} autoFocus>
                         Listo
