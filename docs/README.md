@@ -23,6 +23,11 @@ Aquí queda registrado qué decidimos, qué falló y cómo se arregló, y qué i
 - [0001 — Monorepo para backend y frontend](adr/0001-monorepo.md)
 - [0002 — Crear el administrador inicial con variables de entorno](adr/0002-admin-inicial-por-variables-de-entorno.md)
 - [0003 — Leer las credenciales locales del backend desde `backend/.env`](adr/0003-credenciales-locales-en-env.md)
+- [0004 — Vaciar la migración V5 y reparar su checksum](adr/0004-vaciar-v5-y-reparar-su-checksum.md)
+- [0005 — Limitar los intentos fallidos de login en memoria](adr/0005-limite-de-intentos-de-login.md)
+- [0006 — La ficha del médico o del paciente sigue a su cuenta](adr/0006-la-ficha-sigue-a-la-cuenta.md)
+- [0007 — El correo del paciente es obligatorio, también en el alta por mostrador](adr/0007-el-correo-del-paciente-es-obligatorio.md)
+- [0008 — El paciente de mostrador activa su cuenta web con un código de recepción](adr/0008-codigo-de-recepcion-para-la-cuenta-web.md)
 
 ### Problemas resueltos
 

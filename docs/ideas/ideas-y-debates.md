@@ -42,11 +42,31 @@ Aquí queda lo que conversamos y evaluamos. Cuando una idea se vuelve decisión,
 - **Opciones:** cancelarlas solas, con un motivo como `MEDICO_CANCELO` o `PACIENTE_DESISTIO`; mostrárselas al administrador para que las reasigne o las cancele; o dejarlas como están.
 - **A decidir** antes de usar la app con pacientes reales.
 
+### Por debatir — ¿Cómo vuelve un paciente de mostrador dado de baja?
+
+- **Hoy:** un paciente con cuenta web que se dio de baja vuelve cuando un administrador «Reincorpora» su cuenta, porque la ficha sigue a la cuenta ([ADR 0006](../adr/0006-la-ficha-sigue-a-la-cuenta.md)). Uno de mostrador no tiene cuenta que reincorporar, y recepción tampoco puede darle el código para activarla, porque su ficha está de baja ([ADR 0008](../adr/0008-codigo-de-recepcion-para-la-cuenta-web.md)). Si vuelve a la clínica, el alta por mostrador rechaza su DNI porque ya existe. Por ahora, darlo de baja solo lo puede hacer un administrador, por la API (`DELETE /pacientes/{id}`): ninguna pantalla lo hace.
+- **Opciones:** un botón para reactivar la ficha, con una lista de pacientes dados de baja, que hoy no existe; o que el alta por mostrador, al encontrar su DNI en una ficha de baja, ofrezca reactivarla.
+- **A decidir** antes de que alguna pantalla permita dar de baja a un paciente de mostrador.
+
+### Por debatir — ¿Cómo se corrige el correo de una ficha?
+
+- **Hoy:** recepción escribe el correo en el alta por mostrador ([ADR 0007](../adr/0007-el-correo-del-paciente-es-obligatorio.md)), y cuando el paciente activa su cuenta web, ese correo pasa a ser el de la cuenta ([ADR 0008](../adr/0008-codigo-de-recepcion-para-la-cuenta-web.md)). La ventana del código lo muestra para confirmarlo con el paciente, pero si está mal escrito nadie lo puede corregir: `PUT /pacientes`, que usa el propio paciente, cambia el nombre, el teléfono y la dirección, pero no el correo, y recepción no edita fichas. Un correo mal escrito no impide entrar, pero si es el de otra persona, esa persona ya no podrá registrarse con él.
+- **Opciones:** que recepción pueda corregir el correo de una ficha que todavía no tiene cuenta; o, con cuenta, cambiar el de la ficha y el de la cuenta a la vez, sin dejar dos cuentas con el mismo correo.
+- **A decidir** antes de usar la app con pacientes reales.
+
+### Por debatir — ¿Un enlace por correo para activar la cuenta y para «Olvidé mi contraseña»?
+
+- **Hoy:** el paciente de mostrador activa su cuenta web con un código que le da recepción en persona ([ADR 0008](../adr/0008-codigo-de-recepcion-para-la-cuenta-web.md)). Y no hay «Olvidé mi contraseña»: quien olvida la suya no tiene cómo recuperarla.
+- **Idea:** con un servicio para enviar correos (algunos tienen planes gratuitos con límites), mandar un enlace de un solo uso al correo de la cuenta. Serviría para activar la cuenta sin pasar por recepción y para elegir una contraseña nueva.
+- **Requisito:** que el correo sea el correcto. Si recepción lo escribió mal, el enlace le llegaría a otra persona; por eso, para activar la cuenta, hoy se eligió el código de recepción.
+- **A decidir** cuando haga falta recuperar contraseñas.
+
 ## Hallazgos
 
 Los hallazgos que se vieron al armar el monorepo se confirmaron y ampliaron en la [revisión inicial](../revisiones/0001-revision-inicial.md) (ver SEC-06, BUG-08, BUG-09, CAL-02 y CAL-05). El seguimiento se hace ahí.
 
 - [ ] npm 12 bloquea por defecto el `postinstall` de `esbuild` (`allowScripts`). El build funciona igual; hay que decidir si se aprueba con `npm install-scripts approve esbuild`.
+- [ ] La lista de recepción no muestra qué pacientes ya tienen cuenta web. El botón «Código web» sale en todos, y con uno que ya la tiene, el backend responde «Este paciente ya tiene cuenta web: puede entrar con su correo». Para mostrarlo en la lista, el backend tendría que incluir ese dato en cada paciente de la página (`DatosListaPaciente`).
 
 ## Pendientes
 
