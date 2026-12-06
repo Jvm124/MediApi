@@ -9,11 +9,11 @@ import com.voll.api.domain.paciente.Paciente;
 import com.voll.api.domain.paciente.PacienteRepository;
 import com.voll.api.domain.usuario.Rol;
 import com.voll.api.domain.usuario.Usuario;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -136,7 +136,7 @@ public class ReservaDeConsultas {
 
         // Solo el médico asignado puede dar por atendida SU consulta.
         var medico = usuarioLogueado.getMedico();
-        if (medico == null || !consulta.getIdMedico().getId().equals(medico.getId())) {
+        if (medico == null || !consulta.getMedico().getId().equals(medico.getId())) {
             throw new ValidacionException("Solo puedes atender consultas asignadas a ti");
         }
 
@@ -164,14 +164,14 @@ public class ReservaDeConsultas {
             case PACIENTE -> {
                 var paciente = usuario.getPaciente();
                 if (paciente == null
-                        || !consulta.getIdPaciente().getId().equals(paciente.getId())) {
+                        || !consulta.getPaciente().getId().equals(paciente.getId())) {
                     throw new ValidacionException("No puedes cancelar una consulta que no es tuya");
                 }
             }
             case MEDICO -> {
                 var medico = usuario.getMedico();
                 if (medico == null
-                        || !consulta.getIdMedico().getId().equals(medico.getId())) {
+                        || !consulta.getMedico().getId().equals(medico.getId())) {
                     throw new ValidacionException("No puedes cancelar una consulta que no es tuya");
                 }
             }

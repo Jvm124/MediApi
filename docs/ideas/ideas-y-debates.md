@@ -73,10 +73,12 @@ Los hallazgos que se vieron al armar el monorepo se confirmaron y ampliaron en l
 - [x] Subir la rama `chore/monorepo`, abrir el PR hacia `main` y fusionarlo (PR #6, con merge commit).
 - [ ] Archivar `Jvm124/Healthcare` en GitHub con un enlace a MediApi.
 - [x] Revisar errores, mejoras y seguridad del backend y del frontend: [revisión inicial](../revisiones/0001-revision-inicial.md).
-- [ ] Corregir los hallazgos por fases (plan en la revisión).
-- [ ] Pruebas unitarias: JUnit 5 + Mockito en el backend y Vitest + Testing Library en el frontend.
+- [ ] Corregir los hallazgos por fases (plan en la revisión). Las fases 1 a 3 están hechas, y de la fase 4 quedan CAL-03 y CAL-06.
+- [x] Pruebas del backend: JUnit 5 y Mockito, y Testcontainers para las que usan MySQL.
+- [ ] Pruebas del frontend con Vitest y Testing Library. Mientras tanto, los cambios grandes del frontend se comprueban en un Chrome sin ventana, con el backend simulado en una página de prueba fuera del proyecto.
 - [ ] `docker-compose.yml` en la raíz (MySQL + backend + frontend).
-- [ ] CI con GitHub Actions filtrado por carpeta.
-- [ ] Instalar GitHub CLI (`gh`) para trabajar los PRs desde la terminal.
+- [x] CI con GitHub Actions ([PR #17](https://github.com/Jvm124/MediApi/pull/17)): en cada PR y en cada cambio que llega a `main`, prueba el backend y pasa el lint y el build del frontend. El ruleset de `main` exige sus dos checks, «Backend (pruebas)» y «Frontend (build)».
+- [ ] Filtrar el CI por carpeta, para no probar el backend cuando solo cambia el frontend, y al revés. No sirve filtrar todo el workflow con `paths`: si no se ejecuta, sus checks quedan pendientes y GitHub no deja fusionar el PR. Habría que filtrar dentro del workflow, por ejemplo con un `if` en cada job: un job que se salta cuenta como aprobado.
+- [x] Instalar GitHub CLI (`gh`) para trabajar los PRs desde la terminal.
 - [ ] Escribir los términos y condiciones, y una política de privacidad, antes de usar la app con pacientes reales: la app guarda datos personales y de salud, que en Perú protege la Ley 29733 de Protección de Datos Personales. Hoy `/terms` solo avisa que se están preparando, y el registro pide aceptarlos (CAL-05 en la [revisión inicial](../revisiones/0001-revision-inicial.md)).
 - [ ] Al desplegar, que el servidor que entregue el frontend envíe las cabeceras de seguridad, como `X-Content-Type-Options: nosniff` y `Content-Security-Policy` con `frame-ancestors` contra el clickjacking. En `index.html` no sirven: las metas que había se quitaron con CAL-05.

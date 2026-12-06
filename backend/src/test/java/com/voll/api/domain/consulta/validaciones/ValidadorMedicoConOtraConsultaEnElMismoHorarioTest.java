@@ -38,7 +38,7 @@ class ValidadorMedicoConOtraConsultaEnElMismoHorarioTest {
     @Test
     @DisplayName("Rechaza si el médico ya tiene una consulta programada a esa hora")
     void rechazaSiElMedicoEstaOcupado() {
-        when(consultaRepository.existsByIdMedicoIdAndFechaAndEstado(1L, LUNES_A_LAS_10, EstadoConsulta.PROGRAMADA))
+        when(consultaRepository.existsByMedicoIdAndFechaAndEstado(1L, LUNES_A_LAS_10, EstadoConsulta.PROGRAMADA))
                 .thenReturn(true);
 
         assertThatThrownBy(() -> validador.validar(new DatosReservaConsulta(1L, 2L, LUNES_A_LAS_10, null)))
@@ -49,7 +49,7 @@ class ValidadorMedicoConOtraConsultaEnElMismoHorarioTest {
     @Test
     @DisplayName("Acepta si el médico no tiene otra consulta programada a esa hora")
     void aceptaSiElMedicoEstaLibre() {
-        when(consultaRepository.existsByIdMedicoIdAndFechaAndEstado(1L, LUNES_A_LAS_10, EstadoConsulta.PROGRAMADA))
+        when(consultaRepository.existsByMedicoIdAndFechaAndEstado(1L, LUNES_A_LAS_10, EstadoConsulta.PROGRAMADA))
                 .thenReturn(false);
 
         assertThatCode(() -> validador.validar(new DatosReservaConsulta(1L, 2L, LUNES_A_LAS_10, null)))
