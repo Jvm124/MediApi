@@ -14,6 +14,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * Limita los intentos fallidos de login (SEC-04 en docs/revisiones/0001-revision-inicial.md, y docs/adr/0005).
  * Antes, un programa podía probar miles de contraseñas seguidas.
  * <p>
+ * También limita los intentos de activar una cuenta web con el código de recepción (BUG-11), para que nadie pruebe
+ * códigos hasta acertar. Ahí, en el lugar del correo va el DNI del paciente, con «dni:» delante.
+ * <p>
  * Cuenta los fallos de dos formas, y al llegar al límite bloquea 15 minutos:
  * <ul>
  *     <li><b>Por correo</b>: 5 fallos en 15 minutos. Frena a quien intenta adivinar la contraseña de una cuenta.

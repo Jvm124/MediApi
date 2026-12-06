@@ -7,6 +7,8 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 @Table(name = "pacientes")
 @Entity(name = "Paciente")
 @Getter
@@ -25,6 +27,13 @@ public class Paciente {
 
     @Embedded
     private Direccion direccion;
+
+    // BUG-11: el código con el que un paciente de mostrador activa su cuenta web, y hasta cuándo sirve. Del código se
+    // guarda su huella BCrypt, como de las contraseñas: nunca el código. Valen null si recepción no le generó uno.
+    @Column(name = "codigo_activacion")
+    private String codigoActivacion;
+    @Column(name = "codigo_activacion_vence")
+    private LocalDateTime codigoActivacionVence;
 
     // Auto-registro web (paciente crea su propia cuenta).
     public Paciente(DatosRegistroPaciente datos) {
@@ -66,5 +75,22 @@ public class Paciente {
 
     public void desactivar() {
         this.activo = false;
+    }
+
+    // Recepción le generó un código para activar su cuenta web (BUG-11). Reemplaza al anterior, que deja de servir.
+    public void guardarCodigoDeActivacion(String huella, LocalDateTime vence) {
+        this.codigoActivacion = huella;
+        this.codigoActivacionVence = vence;
+    }
+
+    // Tiene un código para activar su cuenta web, y todavía no venció.
+    public boolean tieneCodigoDeActivacionVigente(LocalDateTime ahora) {
+        return codigoActivacion != null && ahora.isBefore(codigoActivacionVence);
+    }
+
+    // Ya activó su cuenta web: el código sirve una sola vez.
+    public void borrarCodigoDeActivacion() {
+        this.codigoActivacion = null;
+        this.codigoActivacionVence = null;
     }
 }

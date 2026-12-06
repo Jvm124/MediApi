@@ -6,6 +6,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Optional;
+
 public interface PacienteRepository extends JpaRepository<Paciente, Long> {
 
     Page<Paciente> findAllByActivoTrue(Pageable paginacion);
@@ -14,6 +16,8 @@ public interface PacienteRepository extends JpaRepository<Paciente, Long> {
     boolean findActivoById(@NotNull Long idPaciente);
 
     boolean existsByDocumento(String documento);
+
+    Optional<Paciente> findByDocumento(String documento);
 
     boolean existsByEmail(String email);
 }

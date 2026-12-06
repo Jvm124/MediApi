@@ -18,5 +18,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findByPacienteId(Long idPaciente);
 
+    boolean existsByPacienteId(Long idPaciente);
+
     Optional<Usuario> findByMedicoId(Long idMedico);
 }

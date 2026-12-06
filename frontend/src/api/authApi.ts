@@ -1,5 +1,12 @@
 import axiosClient from './axiosClient';
-import type { LoginRequest, AuthResponse, User, DatosDireccion } from '@/types/auth.types';
+import type {
+    LoginRequest,
+    AuthResponse,
+    User,
+    DatosDireccion,
+    ActivarCuentaRequest,
+    CuentaActivada,
+} from '@/types/auth.types';
 
 export const authApi = {
     login: async (data: LoginRequest): Promise<AuthResponse> => {
@@ -15,6 +22,12 @@ export const authApi = {
         contrasenia: string;
     }): Promise<void> => {
         await axiosClient.post('/pacientes', data);
+    },
+    // El paciente registrado en recepción activa su cuenta web con el código que le dieron allí (BUG-11). Devuelve
+    // el correo con el que inicia sesión.
+    activarCuenta: async (data: ActivarCuentaRequest): Promise<CuentaActivada> => {
+        const response = await axiosClient.post<CuentaActivada>('/pacientes/activar-cuenta', data);
+        return response.data;
     },
 
 

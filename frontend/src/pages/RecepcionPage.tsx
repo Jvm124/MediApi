@@ -9,11 +9,12 @@ import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import Paginacion from '@/components/ui/Paginacion';
+import CodigoWebDialog from '@/components/dashboard/CodigoWebDialog';
 import { pacientesApi } from '@/api/pacientesApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { altaMostradorSchema, type AltaMostradorFormData } from '@/schemas/altaMostradorSchema';
 import type { Page } from '@/types/usuario.types';
-import type { PacienteLista } from '@/types/paciente.types';
+import type { PacienteDetalle, PacienteLista } from '@/types/paciente.types';
 
 const nav: NavItem[] = [{ label: 'Pacientes', to: '/recepcion', icon: Users }];
 
@@ -28,25 +29,35 @@ const FORMULARIO_VACIO: AltaMostradorFormData = {
     direccion: { calle: '', numero: '', complemento: '', barrio: '', ciudad: '', codigo_postal: '', estado: '' },
 };
 
-// Lo que recepción puede hacer con cada paciente de la lista.
-const AccionesDelPaciente = ({ id }: { id: number }) => (
-    <div className="flex justify-end gap-4 whitespace-nowrap">
-        <Link to={`/recepcion/reservar/${id}`} className="text-sm font-medium text-primary hover:underline">
+// Los enlaces y botones de acción: texto azul que se subraya al pasar el ratón.
+const ACCION = 'whitespace-nowrap text-sm font-medium text-primary hover:underline';
+
+// Lo que recepción puede hacer con cada paciente de la lista. Si no caben en una línea, bajan a la siguiente.
+const AccionesDelPaciente = ({ id, onCodigoWeb }: { id: number; onCodigoWeb: () => void }) => (
+    <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">
+        <Link to={`/recepcion/reservar/${id}`} className={ACCION}>
             Reservar
         </Link>
-        <Link to={`/recepcion/consultas/${id}`} className="text-sm font-medium text-primary hover:underline">
+        <Link to={`/recepcion/consultas/${id}`} className={ACCION}>
             Ver consultas
         </Link>
+        <button type="button" onClick={onCodigoWeb} className={ACCION}>
+            Código web
+        </button>
     </div>
 );
 
-// Panel de recepción (BUG-04): la lista de pacientes y el alta por mostrador.
+// Panel de recepción (BUG-04): la lista de pacientes y el alta por mostrador. Desde BUG-11, también el código web
+// con el que un paciente de mostrador activa su cuenta web.
 const RecepcionPage = () => {
     const [pacientes, setPacientes] = useState<Page<PacienteLista> | null>(null);
     const [cargando, setCargando] = useState(true);
     const [listError, setListError] = useState('');
     const [formError, setFormError] = useState('');
-    const [formOk, setFormOk] = useState('');
+    // El último paciente dado de alta en el mostrador, para ofrecerle su código web.
+    const [registrado, setRegistrado] = useState<PacienteDetalle | null>(null);
+    // El paciente cuyo código web se está generando o mostrando.
+    const [pacienteDelCodigo, setPacienteDelCodigo] = useState<{ id: number; nombre: string } | null>(null);
 
     const {
         register,
@@ -84,10 +95,9 @@ const RecepcionPage = () => {
 
     const onSubmit = async (data: AltaMostradorFormData) => {
         setFormError('');
-        setFormOk('');
+        setRegistrado(null);
         try {
-            await pacientesApi.registrarEnMostrador(data);
-            setFormOk(`Paciente ${data.nombre} registrado`);
+            setRegistrado(await pacientesApi.registrarEnMostrador(data));
             reset(FORMULARIO_VACIO);
             // Se vuelve a pedir la página que se estaba viendo; el nuevo puede estar en otra, porque van por nombre.
             setCargando(true);
@@ -140,7 +150,10 @@ const RecepcionPage = () => {
                                         <td className="py-3 pr-4 break-all">{p.email}</td>
                                         <td className="py-3 pr-4">{p.telefono}</td>
                                         <td className="py-3 text-right">
-                                            <AccionesDelPaciente id={p.id} />
+                                            <AccionesDelPaciente
+                                                id={p.id}
+                                                onCodigoWeb={() => setPacienteDelCodigo(p)}
+                                            />
                                         </td>
                                     </tr>
                                 ))}
@@ -154,7 +167,10 @@ const RecepcionPage = () => {
                                         <p className="text-sm text-gray-500 break-all">{p.email}</p>
                                         <p className="text-sm text-gray-500">{p.telefono}</p>
                                         <div className="mt-2">
-                                            <AccionesDelPaciente id={p.id} />
+                                            <AccionesDelPaciente
+                                                id={p.id}
+                                                onCodigoWeb={() => setPacienteDelCodigo(p)}
+                                            />
                                         </div>
                                     </div>
                                 ))}
@@ -251,7 +267,18 @@ const RecepcionPage = () => {
                                 {formError}
                             </p>
                         )}
-                        {formOk && <p className="text-green-600 text-sm">{formOk}</p>}
+                        {registrado && (
+                            <div className="text-sm">
+                                <p className="text-green-600">Paciente {registrado.nombre} registrado</p>
+                                <button
+                                    type="button"
+                                    onClick={() => setPacienteDelCodigo(registrado)}
+                                    className={ACCION}
+                                >
+                                    Generar su código web
+                                </button>
+                            </div>
+                        )}
 
                         <Button type="submit" isLoading={isSubmitting}>
                             Registrar paciente
@@ -259,6 +286,11 @@ const RecepcionPage = () => {
                     </form>
                 </Card>
             </div>
+
+            {/* Una sola ventana para la lista y para el alta, así que va fuera de las dos tarjetas. */}
+            {pacienteDelCodigo && (
+                <CodigoWebDialog paciente={pacienteDelCodigo} onCerrar={() => setPacienteDelCodigo(null)} />
+            )}
         </DashboardLayout>
     );
 };
