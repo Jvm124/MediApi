@@ -36,6 +36,7 @@ public class SecurityConfigurations {
                         .requestMatchers(HttpMethod.POST, "/pacientes").permitAll()
                         // BUG-11: el paciente de mostrador activa su cuenta web antes de tener sesión.
                         .requestMatchers(HttpMethod.POST, "/pacientes/activar-cuenta").permitAll()
+                        // Swagger solo existe con el perfil dev (CAL-03): con prod, estas rutas responden 404.
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .anyRequest().authenticated()
                 )
