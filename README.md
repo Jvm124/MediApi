@@ -57,7 +57,7 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-En PowerShell usa `.\mvnw spring-boot:run`. Al arrancar, Flyway crea las tablas. La documentación interactiva de la API queda en <http://localhost:8080/swagger-ui.html>.
+En PowerShell usa `.\mvnw spring-boot:run`. Al arrancar, Flyway crea las tablas. Sin `SPRING_PROFILES_ACTIVE`, el backend usa el perfil `dev`, el de tu PC: tu base local, cada consulta SQL en la consola y la documentación interactiva de la API (Swagger) en <http://localhost:8080/swagger-ui.html>. Más detalles en el [ADR 0009](docs/adr/0009-perfiles-dev-y-prod.md).
 
 ### 2. Frontend: abrir `frontend/` en WebStorm
 
@@ -73,7 +73,22 @@ npm ci
 npm run dev
 ```
 
-La aplicación queda en <http://localhost:5173>. El backend solo acepta peticiones (CORS) desde ese origen.
+La aplicación queda en <http://localhost:5173>. Con el perfil `dev`, el backend solo acepta peticiones del navegador (CORS) desde ese origen.
+
+## En un servidor
+
+MediApi todavía no está desplegado. Cuando lo esté, el backend arrancará con el perfil `prod`: sin Swagger, sin el SQL en la consola y con estas variables de entorno.
+
+| Variable | Para qué |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `prod`. Sin ella, el backend arranca como en tu PC, con el perfil `dev` |
+| `DB_URL` | La URL de la base, por ejemplo `jdbc:mysql://servidor-de-bd/vollmed_api` |
+| `DB_USERNAME` y `DB_PASSWORD` | El usuario de MySQL de MediApi y su contraseña |
+| `CORS_ORIGENES` | Las direcciones del frontend que pueden llamar a la API, separadas por comas |
+| `JWT_SECRET` | Como en local, pero otro distinto |
+| `ADMIN_EMAIL` y `ADMIN_PASSWORD` | Solo para crear el administrador inicial |
+
+Sin `DB_URL` o sin `CORS_ORIGENES`, el backend no arranca. Más detalles en el [ADR 0009](docs/adr/0009-perfiles-dev-y-prod.md).
 
 ## Flujo de trabajo con git
 
