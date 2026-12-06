@@ -92,6 +92,12 @@ const LoginPage = () => {
                             ¿Eres nuevo paciente? Regístrate aquí
                         </Link>
                     </p>
+                    {/* Para quien ya tiene ficha porque lo registraron en recepción, pero no cuenta web (BUG-11). */}
+                    <p className="text-center mt-2 text-sm text-balance">
+                        <Link to="/activar-cuenta" className="text-primary hover:underline">
+                            ¿Te registraron en recepción? Activa tu cuenta
+                        </Link>
+                    </p>
                 </div>
             </div>
         </PublicLayout>

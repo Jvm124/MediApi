@@ -36,8 +36,15 @@ const RegisterPage = () => {
             <div className="bg-primary min-h-[calc(100vh-64px)] flex items-center justify-center px-4 py-12">
                 <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-2xl">
                     <h2 className="text-center text-2xl font-bold mb-1">Crea tu cuenta</h2>
-                    <p className="text-center text-gray-500 text-sm mb-6">
+                    <p className="text-center text-gray-500 text-sm mb-1">
                         Ingresa tus datos para empezar a reservar citas
+                    </p>
+                    {/* Quien ya tiene ficha porque lo registraron en recepción no se registra otra vez: activa su
+                        cuenta (BUG-11). Va arriba, para verlo antes de llenar el formulario. */}
+                    <p className="text-center text-sm mb-6 text-balance">
+                        <Link to="/activar-cuenta" className="text-primary hover:underline">
+                            ¿Te registraron en recepción? Activa tu cuenta
+                        </Link>
                     </p>
 
                     <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-4" noValidate>
