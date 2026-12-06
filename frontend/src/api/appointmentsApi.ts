@@ -36,9 +36,9 @@ export const appointmentsApi = {
         return data;
     },
 
-    // Cancelar con su motivo. Es un DELETE con cuerpo: axios lo manda en «data». El backend revisa quién puede
+    // Cancelar con su motivo: un POST, como atender, con el motivo en el cuerpo. El backend revisa quién puede
     // cancelar cada consulta y que falten al menos 24 horas.
     cancelar: async (id: number, motivo: MotivoCancelamiento): Promise<void> => {
-        await axiosClient.delete(`/consultas/${id}`, { data: { motivo } });
+        await axiosClient.post(`/consultas/${id}/cancelar`, { motivo });
     },
 };
