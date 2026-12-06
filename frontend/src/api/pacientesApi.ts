@@ -1,6 +1,11 @@
 import axiosClient from './axiosClient';
 import type { Page } from '@/types/usuario.types';
-import type { PacienteLista, PacienteDetalle, NuevoPacienteMostradorRequest } from '@/types/paciente.types';
+import type {
+    PacienteLista,
+    PacienteDetalle,
+    NuevoPacienteMostradorRequest,
+    CodigoDeActivacion,
+} from '@/types/paciente.types';
 
 export const pacientesApi = {
     // Los pacientes activos, por nombre y, si dos se llaman igual, por id, como los médicos (BUG-07). La página
@@ -18,8 +23,16 @@ export const pacientesApi = {
         return data;
     },
 
-    // Alta por mostrador: crea la ficha del paciente sin cuenta web.
-    registrarEnMostrador: async (payload: NuevoPacienteMostradorRequest): Promise<void> => {
-        await axiosClient.post('/pacientes/registro-staff', payload);
+    // Alta por mostrador: crea la ficha del paciente sin cuenta web y la devuelve.
+    registrarEnMostrador: async (payload: NuevoPacienteMostradorRequest): Promise<PacienteDetalle> => {
+        const { data } = await axiosClient.post<PacienteDetalle>('/pacientes/registro-staff', payload);
+        return data;
+    },
+
+    // El código con el que un paciente de mostrador activa su cuenta web (BUG-11). El backend lo muestra solo en
+    // esta respuesta, y generar otro reemplaza al anterior.
+    generarCodigoDeActivacion: async (id: number): Promise<CodigoDeActivacion> => {
+        const { data } = await axiosClient.post<CodigoDeActivacion>(`/pacientes/${id}/codigo-activacion`);
+        return data;
     },
 };
