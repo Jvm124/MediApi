@@ -9,7 +9,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
 @Configuration
-public class CorsConfig {   // <- renombrada (ver nota abajo)
+public class CorsConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
