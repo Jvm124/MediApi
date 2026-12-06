@@ -78,7 +78,8 @@ public class TratadorDeErrores extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, mensaje);
     }
 
-    // Demasiados intentos fallidos de login (SEC-04). Retry-After dice cuántos segundos hay que esperar.
+    // Demasiados intentos fallidos de login (SEC-04) o de activar una cuenta web con el código de recepción (BUG-11).
+    // Retry-After dice cuántos segundos hay que esperar.
     @ExceptionHandler(DemasiadosIntentosException.class)
     public ResponseEntity<ProblemDetail> tratarDemasiadosIntentos(DemasiadosIntentosException e) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)

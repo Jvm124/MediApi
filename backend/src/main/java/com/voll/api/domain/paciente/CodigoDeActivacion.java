@@ -1,6 +1,7 @@
 package com.voll.api.domain.paciente;
 
 import java.security.SecureRandom;
+import java.util.Locale;
 
 /**
  * Crea los códigos con los que un paciente dado de alta en recepción activa su cuenta web (BUG-11). Tienen 8
@@ -30,5 +31,17 @@ final class CodigoDeActivacion {
     // K7MX3QPA se muestra K7MX-3QPA, que se lee y se dicta mejor.
     static String paraMostrar(String codigo) {
         return codigo.substring(0, LARGO / 2) + "-" + codigo.substring(LARGO / 2);
+    }
+
+    // Lo que escribe el paciente, listo para comparar: sin espacios ni guiones, y en mayúsculas. Así «k7mx-3qpa» y
+    // «K7MX 3QPA» valen lo mismo que K7MX3QPA.
+    static String normalizar(String escrito) {
+        return escrito.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
+    }
+
+    // Si un texto ya normalizado tiene la forma de un código: 8 caracteres del alfabeto.
+    static boolean tieneFormaDeCodigo(String normalizado) {
+        return normalizado.length() == LARGO
+                && normalizado.chars().allMatch(caracter -> ALFABETO.indexOf(caracter) >= 0);
     }
 }

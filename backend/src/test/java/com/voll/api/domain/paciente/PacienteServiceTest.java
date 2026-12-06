@@ -9,6 +9,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,8 +23,11 @@ import java.util.Optional;
 import static com.voll.api.infra.reloj.ConfiguracionDelReloj.ZONA_DE_LA_CLINICA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -30,8 +36,9 @@ import static org.mockito.Mockito.when;
  * <ul>
  *     <li>La baja de un paciente (eliminar). La puede pedir un administrador o el mismo paciente. Desde BUG-05, la
  *     baja apaga la ficha y también da de baja la cuenta, si el paciente tiene una.</li>
- *     <li>El código con el que un paciente de mostrador activa su cuenta web (generarCodigoDeActivacion, BUG-11).
- *     Que el código se guarde de verdad en MySQL lo prueba ActivarCuentaConMySQLTest.</li>
+ *     <li>El código con el que un paciente de mostrador activa su cuenta web (generarCodigoDeActivacion, BUG-11),
+ *     la activación con ese código (activarCuenta) y los mensajes del registro web cuando el DNI o el correo ya
+ *     tienen ficha. Todo el camino, contra un MySQL de verdad, lo prueba ActivarCuentaConMySQLTest.</li>
  * </ul>
  */
 @ExtendWith(MockitoExtension.class)
@@ -39,6 +46,10 @@ class PacienteServiceTest {
 
     private static final Long ID_PACIENTE = 2L;
     private static final String CORREO_PACIENTE = "paciente@ejemplo.com";
+    private static final String DNI = "20000001";
+    private static final String CODIGO = "K7MX3QPA";
+    private static final String CONTRASENIA = "Clave-de-prueba-1";
+    private static final String CODIGO_INVALIDO = "El DNI o el código no son válidos, o el código ya venció";
     // En la clínica son las 10:00 del 5 de diciembre de 2026.
     private static final LocalDateTime AHORA = LocalDateTime.of(2026, 12, 5, 10, 0);
 
@@ -192,9 +203,171 @@ class PacienteServiceTest {
         assertThat(paciente.getCodigoActivacion()).isNull();
     }
 
+    // ----- Activar la cuenta web con el código (BUG-11) -----
+    // La ficha guarda la huella «huella-del-codigo», y el cifrado simulado dice que es la de CODIGO.
+
+    @Test
+    @DisplayName("Con el DNI y el código correctos se crea la cuenta del paciente, con el correo de su ficha")
+    void activaLaCuenta() {
+        var paciente = pacienteConCodigoQueVence(AHORA.plusDays(7));
+        when(pacienteRepository.findByDocumento(DNI)).thenReturn(Optional.of(paciente));
+        when(passwordEncoder.matches(CODIGO, "huella-del-codigo")).thenReturn(true);
+        when(passwordEncoder.encode(CONTRASENIA)).thenReturn("huella-de-la-contrasenia");
+
+        var cuenta = pacienteService.activarCuenta(new DatosActivarCuenta(DNI, "K7MX-3QPA", CONTRASENIA));
+
+        assertThat(cuenta.correo()).isEqualTo(CORREO_PACIENTE);
+        var guardada = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarioRepository).save(guardada.capture());
+        assertThat(guardada.getValue().getUsername()).isEqualTo(CORREO_PACIENTE);
+        assertThat(guardada.getValue().getPassword()).isEqualTo("huella-de-la-contrasenia");
+        assertThat(guardada.getValue().getRol()).isEqualTo(Rol.PACIENTE);
+        assertThat(guardada.getValue().getPaciente()).isSameAs(paciente);
+        // El código sirve una sola vez: se borra de la ficha.
+        assertThat(paciente.getCodigoActivacion()).isNull();
+        assertThat(paciente.getCodigoActivacionVence()).isNull();
+    }
+
+    @ParameterizedTest(name = "«{0}»")
+    @ValueSource(strings = {"k7mx-3qpa", "K7MX 3QPA", "k7mx3qpa", " K7MX-3QPA "})
+    @DisplayName("El código vale igual en minúsculas, con espacios o sin guion")
+    void elCodigoSeEscribeComoSea(String escrito) {
+        var paciente = pacienteConCodigoQueVence(AHORA.plusDays(7));
+        when(pacienteRepository.findByDocumento(DNI)).thenReturn(Optional.of(paciente));
+        when(passwordEncoder.matches(CODIGO, "huella-del-codigo")).thenReturn(true);
+
+        pacienteService.activarCuenta(new DatosActivarCuenta(DNI, escrito, CONTRASENIA));
+
+        verify(usuarioRepository).save(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("Con un código equivocado no se crea la cuenta, y el código sigue sirviendo")
+    void codigoEquivocado() {
+        var paciente = pacienteConCodigoQueVence(AHORA.plusDays(7));
+        when(pacienteRepository.findByDocumento(DNI)).thenReturn(Optional.of(paciente));
+        when(passwordEncoder.matches("ABCDEFGH", "huella-del-codigo")).thenReturn(false);
+
+        assertThatThrownBy(() -> pacienteService.activarCuenta(new DatosActivarCuenta(DNI, "ABCD-EFGH", CONTRASENIA)))
+                .isInstanceOf(CodigoDeActivacionInvalidoException.class)
+                .hasMessage(CODIGO_INVALIDO);
+        verify(usuarioRepository, never()).save(any());
+        assertThat(paciente.getCodigoActivacion()).isEqualTo("huella-del-codigo");
+    }
+
+    @Test
+    @DisplayName("Con un código vencido no se crea la cuenta: vence a las 10:00 y ya son las 10:00")
+    void codigoVencido() {
+        when(pacienteRepository.findByDocumento(DNI)).thenReturn(Optional.of(pacienteConCodigoQueVence(AHORA)));
+
+        assertThatThrownBy(() -> pacienteService.activarCuenta(new DatosActivarCuenta(DNI, CODIGO, CONTRASENIA)))
+                .isInstanceOf(CodigoDeActivacionInvalidoException.class)
+                .hasMessage(CODIGO_INVALIDO);
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Con un DNI que no tiene ficha no se crea ninguna cuenta, y el mensaje es el mismo")
+    void dniSinFicha() {
+        // A findByDocumento no se le prepara respuesta: Mockito devuelve Optional.empty(), o sea, no hay ficha.
+        assertThatThrownBy(() -> pacienteService.activarCuenta(new DatosActivarCuenta(DNI, CODIGO, CONTRASENIA)))
+                .isInstanceOf(CodigoDeActivacionInvalidoException.class)
+                .hasMessage(CODIGO_INVALIDO);
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Si recepción no le generó un código, o ya lo usó, no se crea la cuenta")
+    void sinCodigo() {
+        when(pacienteRepository.findByDocumento(DNI)).thenReturn(Optional.of(paciente()));
+
+        assertThatThrownBy(() -> pacienteService.activarCuenta(new DatosActivarCuenta(DNI, CODIGO, CONTRASENIA)))
+                .isInstanceOf(CodigoDeActivacionInvalidoException.class)
+                .hasMessage(CODIGO_INVALIDO);
+        verifyNoInteractions(passwordEncoder);
+    }
+
+    @ParameterizedTest(name = "«{0}»")
+    @ValueSource(strings = {"K7MX3QP", "K7MX-3QPA9", "K7MX-3QP0", "K7MX-3QPÑ"})
+    @DisplayName("Lo que no tiene la forma de un código ni se compara con su huella")
+    void sinFormaDeCodigo(String escrito) {
+        var paciente = pacienteConCodigoQueVence(AHORA.plusDays(7));
+        when(pacienteRepository.findByDocumento(DNI)).thenReturn(Optional.of(paciente));
+
+        assertThatThrownBy(() -> pacienteService.activarCuenta(new DatosActivarCuenta(DNI, escrito, CONTRASENIA)))
+                .isInstanceOf(CodigoDeActivacionInvalidoException.class);
+        verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
+    @DisplayName("Si la ficha está suspendida o dada de baja no se crea la cuenta, aunque el código sea correcto")
+    void fichaInactiva() {
+        var paciente = pacienteConCodigoQueVence(AHORA.plusDays(7));
+        paciente.desactivar();
+        when(pacienteRepository.findByDocumento(DNI)).thenReturn(Optional.of(paciente));
+        when(passwordEncoder.matches(CODIGO, "huella-del-codigo")).thenReturn(true);
+
+        assertThatThrownBy(() -> pacienteService.activarCuenta(new DatosActivarCuenta(DNI, CODIGO, CONTRASENIA)))
+                .isInstanceOf(ValidacionException.class)
+                .isNotInstanceOf(CodigoDeActivacionInvalidoException.class)
+                .hasMessage("Tu ficha está suspendida o dada de baja: consulta en recepción");
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Si otra cuenta ya usa el correo de la ficha no se crea la cuenta, aunque el código sea correcto")
+    void correoDeLaFichaYaUsado() {
+        var paciente = pacienteConCodigoQueVence(AHORA.plusDays(7));
+        when(pacienteRepository.findByDocumento(DNI)).thenReturn(Optional.of(paciente));
+        when(passwordEncoder.matches(CODIGO, "huella-del-codigo")).thenReturn(true);
+        when(usuarioRepository.existsByCorreo(CORREO_PACIENTE)).thenReturn(true);
+
+        assertThatThrownBy(() -> pacienteService.activarCuenta(new DatosActivarCuenta(DNI, CODIGO, CONTRASENIA)))
+                .isInstanceOf(ValidacionException.class)
+                .isNotInstanceOf(CodigoDeActivacionInvalidoException.class)
+                .hasMessage("El correo de tu ficha ya lo usa otra cuenta: consulta en recepción");
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    // ----- El registro web cuando el correo o el DNI ya tienen ficha (BUG-11) -----
+
+    @Test
+    @DisplayName("Si el registro web usa el correo de un paciente de mostrador, el mensaje dice cómo activar su cuenta")
+    void registroConElCorreoDeUnPacienteDeMostrador() {
+        when(pacienteRepository.existsByEmail(CORREO_PACIENTE)).thenReturn(true);
+
+        assertThatThrownBy(() -> pacienteService.registrar(registroWeb()))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Ya hay un paciente con ese correo: si te registraron en recepción, pide ahí tu código "
+                        + "para activar tu cuenta web");
+    }
+
+    @Test
+    @DisplayName("Si el registro web usa el DNI de otro paciente, el mensaje dice cómo entrar o activar la cuenta")
+    void registroConElDniDeOtroPaciente() {
+        when(pacienteRepository.existsByDocumento(DNI)).thenReturn(true);
+
+        assertThatThrownBy(() -> pacienteService.registrar(registroWeb()))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Ya hay un paciente con ese DNI: si ya tienes cuenta, inicia sesión; si te registraron "
+                        + "en recepción, pide ahí tu código para activar tu cuenta web");
+    }
+
     // Una ficha activa, con su correo y sin código de activación.
     private static Paciente paciente() {
         return new Paciente(ID_PACIENTE, "Luis Pérez", true, CORREO_PACIENTE, null, null, null, null, null);
+    }
+
+    // Una ficha activa con un código que vence a esa hora. Su huella es «huella-del-codigo».
+    private static Paciente pacienteConCodigoQueVence(LocalDateTime vence) {
+        var paciente = paciente();
+        paciente.guardarCodigoDeActivacion("huella-del-codigo", vence);
+        return paciente;
+    }
+
+    // Un registro web con el correo y el DNI de las pruebas. Sin dirección: estas pruebas terminan antes de usarla.
+    private static DatosRegistroPaciente registroWeb() {
+        return new DatosRegistroPaciente("Luis Pérez", CORREO_PACIENTE, "987654321", DNI, null, CONTRASENIA);
     }
 
     private static Usuario cuentaDe(Paciente paciente, EstadoUsuario estado) {

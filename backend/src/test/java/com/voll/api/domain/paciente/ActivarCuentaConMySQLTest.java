@@ -2,6 +2,10 @@ package com.voll.api.domain.paciente;
 
 import com.voll.api.domain.ValidacionException;
 import com.voll.api.domain.direccion.DatosDireccion;
+import com.voll.api.domain.usuario.AutenticacionService;
+import com.voll.api.domain.usuario.EstadoUsuario;
+import com.voll.api.domain.usuario.Rol;
+import com.voll.api.domain.usuario.UsuarioRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,6 +17,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.testcontainers.DockerClientFactory;
@@ -26,7 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Prueba contra un MySQL real el código con el que un paciente de mostrador activa su cuenta web (BUG-11).
+ * Prueba contra un MySQL real el código con el que un paciente de mostrador activa su cuenta web (BUG-11): que se
+ * guarda como huella, y que con él el paciente crea su cuenta y entra con su correo y su contraseña.
  * Testcontainers arranca MySQL en Docker, Flyway aplica las migraciones (también la V10, que agrega las columnas del
  * código) y al terminar se descarta, así que tu base vollmed_api no se toca.
  */
@@ -37,6 +44,10 @@ class ActivarCuentaConMySQLTest {
 
     // En la clínica son las 10:00 del 5 de diciembre de 2026.
     private static final LocalDateTime AHORA = LocalDateTime.of(2026, 12, 5, 10, 0);
+    // Luis Pérez, el paciente de mostrador de estas pruebas, y la contraseña que elige para su cuenta.
+    private static final String DNI = "20000001";
+    private static final String CORREO = "luis@ejemplo.com";
+    private static final String CONTRASENIA = "Clave-de-prueba-1";
 
     @TestConfiguration(proxyBeanMethods = false)
     @Import(PacienteService.class)
@@ -75,6 +86,9 @@ class ActivarCuentaConMySQLTest {
     private PacienteRepository pacienteRepository;
 
     @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -105,6 +119,49 @@ class ActivarCuentaConMySQLTest {
                 .hasMessage("Este paciente ya tiene cuenta web: puede entrar con su correo");
     }
 
+    @Test
+    @DisplayName("Con el código, el paciente de mostrador crea su cuenta y entra con su correo y su contraseña")
+    void activaSuCuentaYEntra() {
+        var id = pacienteService.registrarPorStaff(altaPorMostrador()).id();
+        var codigo = pacienteService.generarCodigoDeActivacion(id).codigo();
+        guardarYOlvidar();
+
+        var cuenta = activar(codigo);
+        guardarYOlvidar();
+
+        assertThat(cuenta.correo()).isEqualTo(CORREO);
+        var usuario = usuarioRepository.findByPacienteId(id).orElseThrow();
+        assertThat(usuario.getRol()).isEqualTo(Rol.PACIENTE);
+        assertThat(usuario.getEstado()).isEqualTo(EstadoUsuario.ACTIVO);
+        // Entra como en POST /login: Spring busca la cuenta por el correo y compara la contraseña con su huella.
+        var login = new DaoAuthenticationProvider(new AutenticacionService(usuarioRepository));
+        login.setPasswordEncoder(passwordEncoder);
+        var sesion = login.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(CORREO, CONTRASENIA));
+        assertThat(sesion.isAuthenticated()).isTrue();
+        // El código sirve una sola vez: se borró de la ficha, y no se puede volver a usar.
+        var paciente = pacienteRepository.findById(id).orElseThrow();
+        assertThat(paciente.getCodigoActivacion()).isNull();
+        assertThat(paciente.getCodigoActivacionVence()).isNull();
+        assertThatThrownBy(() -> activar(codigo)).isInstanceOf(CodigoDeActivacionInvalidoException.class);
+    }
+
+    @Test
+    @DisplayName("Si recepción genera otro código, el anterior deja de servir")
+    void elCodigoAnteriorDejaDeServir() {
+        var id = pacienteService.registrarPorStaff(altaPorMostrador()).id();
+        var anterior = pacienteService.generarCodigoDeActivacion(id).codigo();
+        var nuevo = pacienteService.generarCodigoDeActivacion(id).codigo();
+        guardarYOlvidar();
+
+        assertThatThrownBy(() -> activar(anterior)).isInstanceOf(CodigoDeActivacionInvalidoException.class);
+        assertThat(activar(nuevo).correo()).isEqualTo(CORREO);
+    }
+
+    // Luis activa su cuenta con ese código, como lo haría desde la página de activación.
+    private DatosCuentaActivada activar(String codigo) {
+        return pacienteService.activarCuenta(new DatosActivarCuenta(DNI, codigo, CONTRASENIA));
+    }
+
     // Escribe los cambios en MySQL y vacía la memoria de JPA: lo que venga después se vuelve a leer de la base.
     private void guardarYOlvidar() {
         em.flush();
@@ -112,13 +169,12 @@ class ActivarCuentaConMySQLTest {
     }
 
     private static DatosRegistroPacientePorStaff altaPorMostrador() {
-        return new DatosRegistroPacientePorStaff("Luis Pérez", "987654321", "20000001", "luis@ejemplo.com",
-                direccion());
+        return new DatosRegistroPacientePorStaff("Luis Pérez", "987654321", DNI, CORREO, direccion());
     }
 
     private static DatosRegistroPaciente registroWeb() {
         return new DatosRegistroPaciente("Carmen Díaz", "carmen@ejemplo.com", "987654322", "20000002", direccion(),
-                "Clave-de-prueba-1");
+                CONTRASENIA);
     }
 
     private static DatosDireccion direccion() {

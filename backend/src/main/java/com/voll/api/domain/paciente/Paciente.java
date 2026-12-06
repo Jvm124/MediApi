@@ -82,4 +82,15 @@ public class Paciente {
         this.codigoActivacion = huella;
         this.codigoActivacionVence = vence;
     }
+
+    // Tiene un código para activar su cuenta web, y todavía no venció.
+    public boolean tieneCodigoDeActivacionVigente(LocalDateTime ahora) {
+        return codigoActivacion != null && ahora.isBefore(codigoActivacionVence);
+    }
+
+    // Ya activó su cuenta web: el código sirve una sola vez.
+    public void borrarCodigoDeActivacion() {
+        this.codigoActivacion = null;
+        this.codigoActivacionVence = null;
+    }
 }

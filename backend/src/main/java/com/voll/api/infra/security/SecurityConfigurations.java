@@ -34,6 +34,8 @@ public class SecurityConfigurations {
                 .authorizeHttpRequests(authorizeHttpRequests ->
                         authorizeHttpRequests.requestMatchers(HttpMethod.POST, "/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/pacientes").permitAll()
+                        // BUG-11: el paciente de mostrador activa su cuenta web antes de tener sesión.
+                        .requestMatchers(HttpMethod.POST, "/pacientes/activar-cuenta").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .anyRequest().authenticated()
                 )

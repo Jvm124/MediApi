@@ -3,8 +3,9 @@ package com.voll.api.infra.security;
 import java.time.Duration;
 
 /**
- * Hubo demasiados intentos fallidos de login con ese correo o desde esa IP (LimiteDeIntentosDeLogin, SEC-04).
- * TratadorDeErrores responde 429 Too Many Requests, con este mensaje y la cabecera Retry-After.
+ * Hubo demasiados intentos fallidos de login con ese correo o desde esa IP (LimiteDeIntentosDeLogin, SEC-04), o de
+ * activar una cuenta web con ese DNI (BUG-11). TratadorDeErrores responde 429 Too Many Requests, con este mensaje y
+ * la cabecera Retry-After.
  */
 public class DemasiadosIntentosException extends RuntimeException {
 

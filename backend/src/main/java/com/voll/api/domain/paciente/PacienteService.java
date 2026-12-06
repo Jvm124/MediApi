@@ -35,11 +35,15 @@ public class PacienteService {
         if (usuarioRepository.existsByCorreo(datos.email())) {
             throw new ValidacionException("Ya existe un usuario con ese correo de acceso");
         }
+        // Ninguna cuenta usa ese correo, pero una ficha sí: es de un paciente dado de alta en recepción, que todavía no
+        // tiene cuenta web. Con el DNI puede ser eso o un paciente que ya tiene cuenta. Ver BUG-11.
         if (pacienteRepository.existsByEmail(datos.email())) {
-            throw new ValidacionException("Ya existe un paciente con ese email");
+            throw new ValidacionException("Ya hay un paciente con ese correo: si te registraron en recepción, pide ahí "
+                    + "tu código para activar tu cuenta web");
         }
         if (pacienteRepository.existsByDocumento(datos.documento())) {
-            throw new ValidacionException("Ya existe un paciente con ese documento");
+            throw new ValidacionException("Ya hay un paciente con ese DNI: si ya tienes cuenta, inicia sesión; si te "
+                    + "registraron en recepción, pide ahí tu código para activar tu cuenta web");
         }
 
         var paciente = new Paciente(datos);
@@ -92,6 +96,30 @@ public class PacienteService {
         return new DatosCodigoDeActivacion(CodigoDeActivacion.paraMostrar(codigo), paciente.getEmail(), vence);
     }
 
+    // 4) El paciente de mostrador activa su cuenta web con el código que le dio recepción (BUG-11). Si el DNI y el
+    // código coinciden y el código no venció, se crea su cuenta, unida a su ficha y con el correo de la ficha. El
+    // código se borra: sirve una sola vez.
+    @Transactional
+    public DatosCuentaActivada activarCuenta(DatosActivarCuenta datos) {
+        var paciente = pacienteRepository.findByDocumento(datos.documento())
+                .filter(conEseDni -> codigoCorrecto(conEseDni, datos.codigo()))
+                .orElseThrow(CodigoDeActivacionInvalidoException::new);
+        // Estos dos se revisan después del código, para no contarle nada de la ficha a quien no lo tiene.
+        if (!paciente.getActivo()) {
+            throw new ValidacionException("Tu ficha está suspendida o dada de baja: consulta en recepción");
+        }
+        // Recepción lo revisó al generar el código, pero desde entonces otra cuenta pudo empezar a usar ese correo.
+        if (usuarioRepository.existsByCorreo(paciente.getEmail())) {
+            throw new ValidacionException("El correo de tu ficha ya lo usa otra cuenta: consulta en recepción");
+        }
+
+        var usuario = new Usuario(paciente.getEmail(), passwordEncoder.encode(datos.contrasenia()), Rol.PACIENTE);
+        usuario.asignarPaciente(paciente);
+        usuarioRepository.save(usuario);
+        paciente.borrarCodigoDeActivacion();
+        return new DatosCuentaActivada(paciente.getEmail());
+    }
+
     public Page<DatosListaPaciente> listar(Pageable paginacion) {
         return pacienteRepository.findAllByActivoTrue(paginacion)
                 .map(DatosListaPaciente::new);
@@ -133,6 +161,15 @@ public class PacienteService {
             throw new ValidacionException("El paciente está suspendido o dado de baja");
         }
         return paciente;
+    }
+
+    // Si lo que escribió el paciente es el código que le dio recepción, y si todavía sirve. Lo que no tiene la forma
+    // de un código ni se compara con su huella.
+    private boolean codigoCorrecto(Paciente paciente, String escrito) {
+        var codigo = CodigoDeActivacion.normalizar(escrito);
+        return paciente.tieneCodigoDeActivacionVigente(LocalDateTime.now(reloj))
+                && CodigoDeActivacion.tieneFormaDeCodigo(codigo)
+                && passwordEncoder.matches(codigo, paciente.getCodigoActivacion());
     }
 
     private Long idPacienteDelToken(Usuario usuario) {

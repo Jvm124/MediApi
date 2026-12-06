@@ -2,7 +2,9 @@ package com.voll.api.controller;
 
 import com.voll.api.domain.paciente.*;
 import com.voll.api.domain.usuario.Usuario;
+import com.voll.api.infra.security.LimiteDeIntentosDeLogin;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -21,6 +23,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class PacienteController {
 
     private final PacienteService pacienteService;
+    private final LimiteDeIntentosDeLogin limiteDeIntentos;
 
     // Auto-registro público (crea paciente + cuenta). Debe estar permitido sin token
     // en tu SecurityFilterChain.
@@ -45,6 +48,28 @@ public class PacienteController {
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'RECEPCIONISTA')")
     public ResponseEntity<DatosCodigoDeActivacion> generarCodigoDeActivacion(@PathVariable Long id) {
         return ResponseEntity.ok(pacienteService.generarCodigoDeActivacion(id));
+    }
+
+    // El paciente de mostrador activa su cuenta web con el código que le dio recepción (BUG-11). Es público, como el
+    // registro: todavía no tiene cuenta. Los códigos equivocados cuentan en el límite de intentos del login (SEC-04),
+    // por DNI y por IP: 5 fallos con un mismo DNI lo bloquean 15 minutos.
+    @PostMapping("/activar-cuenta")
+    public ResponseEntity<DatosCuentaActivada> activarCuenta(@RequestBody @Valid DatosActivarCuenta datos,
+                                                             HttpServletRequest request) {
+        // El DNI ocupa el lugar del correo, con «dni:» delante para no compartir contador con ningún correo.
+        var dni = "dni:" + datos.documento();
+        var ip = request.getRemoteAddr();
+        // Con demasiados fallos recientes responde 429 sin mirar el código, aunque sea el correcto.
+        limiteDeIntentos.comprobar(dni, ip);
+        try {
+            var cuenta = pacienteService.activarCuenta(datos);
+            limiteDeIntentos.registrarAcierto(dni);
+            return ResponseEntity.ok(cuenta);
+        } catch (CodigoDeActivacionInvalidoException e) {
+            // Solo cuenta como intento fallido un DNI o un código equivocados, no una ficha dada de baja.
+            limiteDeIntentos.registrarFallo(dni, ip);
+            throw e;
+        }
     }
 
     @GetMapping
