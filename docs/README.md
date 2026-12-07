@@ -28,6 +28,8 @@ Aquí queda registrado qué decidimos, qué falló y cómo se arregló, y qué i
 - [0006 — La ficha del médico o del paciente sigue a su cuenta](adr/0006-la-ficha-sigue-a-la-cuenta.md)
 - [0007 — El correo del paciente es obligatorio, también en el alta por mostrador](adr/0007-el-correo-del-paciente-es-obligatorio.md)
 - [0008 — El paciente de mostrador activa su cuenta web con un código de recepción](adr/0008-codigo-de-recepcion-para-la-cuenta-web.md)
+- [0009 — Perfiles `dev` y `prod`, con `dev` por defecto](adr/0009-perfiles-dev-y-prod.md)
+- [0010 — El token de la sesión sigue en `sessionStorage`](adr/0010-el-token-sigue-en-sessionstorage.md)
 
 ### Problemas resueltos
 

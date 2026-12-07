@@ -90,6 +90,8 @@ MediApi todavía no está desplegado. Cuando lo esté, el backend arrancará con
 
 Sin `DB_URL` o sin `CORS_ORIGENES`, el backend no arranca. Más detalles en el [ADR 0009](docs/adr/0009-perfiles-dev-y-prod.md).
 
+El servidor que entregue el frontend tiene que enviar la cabecera `Content-Security-Policy` con `script-src 'self'`, para que el navegador solo ejecute los scripts del propio sitio. Es la defensa fuerte contra un XSS, que podría leer el token de la sesión en `sessionStorage`. Más detalles en el [ADR 0010](docs/adr/0010-el-token-sigue-en-sessionstorage.md).
+
 ## Flujo de trabajo con git
 
 - `main` siempre debe compilar y funcionar.
