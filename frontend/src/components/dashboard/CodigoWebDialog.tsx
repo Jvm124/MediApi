@@ -1,26 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/Button';
+import { ESTILO_DIALOGO } from '@/components/dashboard/estiloDialogo';
 import { pacientesApi } from '@/api/pacientesApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { formatFecha } from '@/utils/formatFecha';
 import type { CodigoDeActivacion } from '@/types/paciente.types';
 
 interface Props {
-    // El paciente que recibe el código.
-    paciente: { id: number; nombre: string };
+    // El paciente que recibe el código, con el correo de su ficha.
+    paciente: { id: number; nombre: string; email: string };
     // Se llama al cerrarse, con un botón o con la tecla Esc.
     onCerrar: () => void;
 }
 
-// En un teléfono deja 1 rem a cada lado, y en pantallas grandes mide como mucho 28 rem. El navegador lo centra.
-// backdrop: pinta el fondo oscuro que tapa la página detrás.
-const ESTILO = [
-    'w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-6 text-gray-900 shadow-xl',
-    'backdrop:bg-black/40',
-].join(' ');
-
 // El código web de un paciente de mostrador (BUG-11): con él, su DNI y la contraseña que elija, activa su cuenta
-// web. Antes de generarlo, recuerda pedir el DNI: el código vale porque recepción ve al paciente en persona.
+// web. Antes de generarlo, recuerda pedir el DNI (el código vale porque recepción ve al paciente en persona) y
+// confirmar el correo con el que entrará: si está mal, se corrige en la lista (docs/adr/0012).
 // Después lo muestra una sola vez, con el correo con el que entrará y hasta cuándo sirve.
 // Es un <dialog> del navegador. showModal() lo pone delante de la página, que deja de responder mientras está
 // abierto, lleva el foco adentro y hace que Esc lo cierre. Un clic fuera no lo cierra, para no perder el código.
@@ -54,7 +49,7 @@ const CodigoWebDialog = ({ paciente, onCerrar }: Props) => {
     const vence = codigo ? formatFecha(codigo.vence) : null;
 
     return (
-        <dialog ref={dialogo} onClose={onCerrar} aria-labelledby="codigo-web-titulo" className={ESTILO}>
+        <dialog ref={dialogo} onClose={onCerrar} aria-labelledby="codigo-web-titulo" className={ESTILO_DIALOGO}>
             <h2 id="codigo-web-titulo" className="text-lg font-semibold">
                 Código web de {paciente.nombre}
             </h2>
@@ -86,6 +81,11 @@ const CodigoWebDialog = ({ paciente, onCerrar }: Props) => {
                     <p className="mt-2 text-sm text-gray-600">
                         Con este código, el paciente activa su cuenta web. Antes de generarlo, pide su DNI y comprueba
                         que es {paciente.nombre}.
+                    </p>
+                    <p className="mt-2 text-sm text-gray-600">
+                        Entrará con el correo{' '}
+                        <span className="font-medium text-gray-900 break-all">{paciente.email}</span>. Confírmalo
+                        con el paciente: si está mal, cancela y corrígelo en la lista.
                     </p>
                     <p className="mt-2 text-sm text-gray-600">Si ya tenía un código, el anterior deja de servir.</p>
                     {error && (

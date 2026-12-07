@@ -35,4 +35,11 @@ export const pacientesApi = {
         const { data } = await axiosClient.post<CodigoDeActivacion>(`/pacientes/${id}/codigo-activacion`);
         return data;
     },
+
+    // Corrige el correo de un paciente que todavía no tiene cuenta web (docs/adr/0012) y devuelve su ficha. Si ya la
+    // tiene, el backend responde 400: ese correo es el de su cuenta.
+    corregirCorreo: async (id: number, email: string): Promise<PacienteDetalle> => {
+        const { data } = await axiosClient.put<PacienteDetalle>(`/pacientes/${id}/correo`, { email });
+        return data;
+    },
 };
