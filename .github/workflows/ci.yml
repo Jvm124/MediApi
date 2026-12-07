@@ -34,8 +34,8 @@ jobs:
       - run: ./mvnw -B test
 
   frontend:
-    # Hace el lint y el build, pero se sigue llamando «Frontend (build)»: el ruleset de main exige este check por
-    # su nombre, y con otro los PR se quedarían esperándolo.
+    # Hace el lint, las pruebas y el build, pero se sigue llamando «Frontend (build)»: el ruleset de main exige este
+    # check por su nombre, y con otro los PR se quedarían esperándolo.
     name: Frontend (build)
     runs-on: ubuntu-latest
     defaults:
@@ -53,4 +53,6 @@ jobs:
       - run: npm ci
       # ESLint: errores de código y de las reglas de React. Va antes del build porque tarda menos.
       - run: npm run lint
+      # Las pruebas con Vitest (src/**/*.test.ts y .test.tsx).
+      - run: npm test
       - run: npm run build

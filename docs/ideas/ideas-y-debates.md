@@ -85,7 +85,7 @@ Los hallazgos que se vieron al armar el monorepo se confirmaron y ampliaron en l
 - [x] Revisar errores, mejoras y seguridad del backend y del frontend: [revisión inicial](../revisiones/0001-revision-inicial.md).
 - [x] Corregir los hallazgos por fases (plan en la revisión). Las cuatro fases están hechas: la última corrección fue CAL-06.
 - [x] Pruebas del backend: JUnit 5 y Mockito, y Testcontainers para las que usan MySQL.
-- [ ] Pruebas del frontend con Vitest y Testing Library. Mientras tanto, los cambios grandes del frontend se comprueban en un Chrome sin ventana, con el backend simulado en una página de prueba fuera del proyecto.
+- [x] Pruebas del frontend con Vitest y Testing Library: `npm test`, también en el CI (`chore/pruebas-frontend`). Las primeras prueban los mensajes de error, la regla de las contraseñas, la ventana para corregir el correo y la lista de recepción, con el backend simulado. Cómo se ve una pantalla todavía se mira en un navegador.
 - [ ] `docker-compose.yml` en la raíz (MySQL + backend + frontend).
 - [x] CI con GitHub Actions ([PR #17](https://github.com/Jvm124/MediApi/pull/17)): en cada PR y en cada cambio que llega a `main`, prueba el backend y pasa el lint y el build del frontend. El ruleset de `main` exige sus dos checks, «Backend (pruebas)» y «Frontend (build)».
 - [ ] Filtrar el CI por carpeta, para no probar el backend cuando solo cambia el frontend, y al revés. No sirve filtrar todo el workflow con `paths`: si no se ejecuta, sus checks quedan pendientes y GitHub no deja fusionar el PR. Habría que filtrar dentro del workflow, por ejemplo con un `if` en cada job: un job que se salta cuenta como aprobado.
