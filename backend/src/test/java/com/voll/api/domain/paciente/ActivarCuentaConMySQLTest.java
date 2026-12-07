@@ -1,6 +1,7 @@
 package com.voll.api.domain.paciente;
 
 import com.voll.api.domain.ValidacionException;
+import com.voll.api.domain.consulta.CancelacionPorBaja;
 import com.voll.api.domain.direccion.DatosDireccion;
 import com.voll.api.domain.usuario.AutenticacionService;
 import com.voll.api.domain.usuario.EstadoUsuario;
@@ -50,7 +51,8 @@ class ActivarCuentaConMySQLTest {
     private static final String CONTRASENIA = "Clave-de-prueba-1";
 
     @TestConfiguration(proxyBeanMethods = false)
-    @Import(PacienteService.class)
+    // PacienteService pide CancelacionPorBaja, que cancela las consultas de quien se da de baja (docs/adr/0011).
+    @Import({PacienteService.class, CancelacionPorBaja.class})
     static class Configuracion {
 
         @Bean
