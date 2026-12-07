@@ -50,11 +50,12 @@ Aquí queda lo que conversamos y evaluamos. Cuando una idea se vuelve decisión,
 - **Opciones:** un botón para reactivar la ficha, con una lista de pacientes dados de baja, que hoy no existe; o que el alta por mostrador, al encontrar su DNI en una ficha de baja, ofrezca reactivarla.
 - **A decidir** antes de que alguna pantalla permita dar de baja a un paciente de mostrador.
 
-### Por debatir — ¿Cómo se corrige el correo de una ficha?
+### 2026-12-06 — ¿Cómo se corrige el correo de una ficha?
 
 - **Hoy:** recepción escribe el correo en el alta por mostrador ([ADR 0007](../adr/0007-el-correo-del-paciente-es-obligatorio.md)), y cuando el paciente activa su cuenta web, ese correo pasa a ser el de la cuenta ([ADR 0008](../adr/0008-codigo-de-recepcion-para-la-cuenta-web.md)). La ventana del código lo muestra para confirmarlo con el paciente, pero si está mal escrito nadie lo puede corregir: `PUT /pacientes`, que usa el propio paciente, cambia el nombre, el teléfono y la dirección, pero no el correo, y recepción no edita fichas. Un correo mal escrito no impide entrar, pero si es el de otra persona, esa persona ya no podrá registrarse con él.
 - **Opciones:** que recepción pueda corregir el correo de una ficha que todavía no tiene cuenta; o, con cuenta, cambiar el de la ficha y el de la cuenta a la vez, sin dejar dos cuentas con el mismo correo.
-- **A decidir** antes de usar la app con pacientes reales.
+- **Conclusión:** recepción corrige el correo de una ficha que todavía no tiene cuenta web. Con cuenta no se cambia: habría que confirmar el correo nuevo, y MediApi no envía correos.
+- **Resultado:** [ADR 0012](../adr/0012-recepcion-corrige-el-correo-sin-cuenta-web.md).
 
 ### Por debatir — ¿Un enlace por correo para activar la cuenta y para «Olvidé mi contraseña»?
 
