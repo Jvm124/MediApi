@@ -26,8 +26,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class ContraseniaSeguraTest {
 
-    private static final String MENSAJE = "debe tener entre 8 y 72 caracteres (las letras con tilde y la ñ cuentan como 2),"
-            + " con al menos una mayúscula, una minúscula y un número";
+    private static final String MENSAJE = "debe tener entre 8 y 72 caracteres (las letras con tilde y la ñ "
+            + "cuentan como 2), con al menos una mayúscula, una minúscula y un número";
 
     private static ValidatorFactory fabrica;
     private static Validator validador;

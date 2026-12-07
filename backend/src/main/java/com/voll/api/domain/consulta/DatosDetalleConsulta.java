@@ -15,10 +15,10 @@ public record DatosDetalleConsulta(
     public DatosDetalleConsulta(Consulta consulta) {
         this(
                 consulta.getId(),
-                consulta.getIdMedico().getId(),
-                consulta.getIdMedico().getNombre(),
-                consulta.getIdMedico().getEspecialidad(),
-                consulta.getIdPaciente().getId(),
+                consulta.getMedico().getId(),
+                consulta.getMedico().getNombre(),
+                consulta.getMedico().getEspecialidad(),
+                consulta.getPaciente().getId(),
                 consulta.getFecha(),
                 consulta.getEstado()
         );

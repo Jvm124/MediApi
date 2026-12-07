@@ -47,7 +47,8 @@ class ValidadorPacienteSinOtraConsultaDeLaEspecialidadEnElDiaTest {
     private ValidadorPacienteSinOtraConsultaDeLaEspecialidadEnElDia validador;
 
     @Test
-    @DisplayName("Con médico elegido, rechaza si el paciente ya tiene ese día una consulta de la especialidad del médico")
+    @DisplayName("Con médico elegido, rechaza si el paciente ya tiene ese día una consulta de la especialidad "
+            + "del médico")
     void conMedicoElegidoUsaSuEspecialidad() {
         var cardiologa = new Medico(1L, true, "Dra. Ana Torres", null, null, null, Especialidad.CARDIOLOGIA, null);
         when(medicoRepository.findById(1L)).thenReturn(Optional.of(cardiologa));

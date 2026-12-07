@@ -1,6 +1,7 @@
 package com.voll.api.domain.medico;
 
 import com.voll.api.domain.ValidacionException;
+import com.voll.api.domain.consulta.CancelacionPorBaja;
 import com.voll.api.domain.usuario.EstadoUsuario;
 import com.voll.api.domain.usuario.Rol;
 import com.voll.api.domain.usuario.Usuario;
@@ -21,6 +22,7 @@ public class MedicoService {
     private final MedicoRepository medicoRepository;
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CancelacionPorBaja cancelacionPorBaja;
 
     @Transactional
     public DatosDetalleMedico registrar(DatosRegistroMedico datos) {
@@ -91,6 +93,8 @@ public class MedicoService {
     public void eliminar(Long id) {
         var medico = buscarActivo(id);
         medico.desactivar();
+        // Sus consultas futuras se cancelan solas (docs/adr/0011).
+        cancelacionPorBaja.deMedico(id);
 
         // La cuenta se da de baja junto con la ficha (BUG-05). Si ya estaba de baja, no se toca: antes, darDeBaja()
         // fallaba con una cuenta de baja y se deshacía también la baja de la ficha.

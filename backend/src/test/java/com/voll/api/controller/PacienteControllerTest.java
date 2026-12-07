@@ -1,37 +1,58 @@
 package com.voll.api.controller;
 
+import com.voll.api.domain.ValidacionException;
+import com.voll.api.domain.paciente.CodigoDeActivacionInvalidoException;
+import com.voll.api.domain.paciente.DatosActivarCuenta;
+import com.voll.api.domain.paciente.DatosCodigoDeActivacion;
+import com.voll.api.domain.paciente.DatosCuentaActivada;
 import com.voll.api.domain.paciente.DatosDetallePaciente;
 import com.voll.api.domain.paciente.PacienteService;
 import com.voll.api.domain.usuario.Rol;
 import com.voll.api.domain.usuario.Usuario;
 import com.voll.api.domain.usuario.UsuarioRepository;
+import com.voll.api.infra.reloj.RelojDePrueba;
 import com.voll.api.infra.security.CorsConfig;
+import com.voll.api.infra.security.LimiteDeIntentosDeLogin;
 import com.voll.api.infra.security.SecurityConfigurations;
 import com.voll.api.infra.security.TokenService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
 
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -42,15 +63,35 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * docs/revisiones/0001-revision-inicial.md. Usa la seguridad real (SecurityConfigurations, SecurityFilter,
  * TokenService y los @PreAuthorize del controlador); solo se simulan la base de datos (UsuarioRepository) y
  * PacienteService. También prueba que la lista de pacientes (GET /pacientes) entiende el orden que pide el
- * frontend desde BUG-07.
+ * frontend desde BUG-07, y que solo recepción y los administradores generan el código con el que un paciente de
+ * mostrador activa su cuenta web (POST /pacientes/{id}/codigo-activacion, BUG-11). El paciente la activa sin
+ * iniciar sesión (POST /pacientes/activar-cuenta), y sus códigos equivocados cuentan en el límite de intentos del
+ * login (LimiteDeIntentosDeLogin, SEC-04), que aquí también es el real. Y que solo recepción y los administradores
+ * corrigen el correo de un paciente (PUT /pacientes/{id}/correo, docs/adr/0012).
  */
 @WebMvcTest(controllers = PacienteController.class,
         properties = "api.security.token.secret=secreto-solo-para-pruebas")
-@Import({SecurityConfigurations.class, CorsConfig.class, TokenService.class})
+@Import({SecurityConfigurations.class, CorsConfig.class, TokenService.class, LimiteDeIntentosDeLogin.class})
 class PacienteControllerTest {
 
     private static final String CORREO = "usuario@ejemplo.com";
     private static final String CORREO_PACIENTE = "paciente@ejemplo.com";
+    private static final String DNI = "12345678";
+    private static final String OTRO_DNI = "87654321";
+    private static final String CONTRASENIA = "Clave-de-prueba-1";
+    private static final String CODIGO_INVALIDO = "El DNI o el código no son válidos, o el código ya venció";
+    private static final String DEMASIADOS_INTENTOS =
+            "Demasiados intentos fallidos. Vuelve a intentarlo en 15 minutos.";
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class Configuracion {
+
+        // El límite de intentos usa este reloj, que solo avanza cuando la prueba lo pide.
+        @Bean
+        RelojDePrueba reloj() {
+            return new RelojDePrueba(Instant.parse("2026-12-05T15:00:00Z"));
+        }
+    }
 
     @Autowired
     private MockMvc mvc;
@@ -58,11 +99,21 @@ class PacienteControllerTest {
     @Autowired
     private TokenService tokenService;
 
+    @Autowired
+    private RelojDePrueba reloj;
+
     @MockitoBean
     private UsuarioRepository usuarioRepository;
 
     @MockitoBean
     private PacienteService pacienteService;
+
+    // Spring reutiliza el mismo contexto, y con él los contadores del límite de intentos, en todas las pruebas de esta
+    // clase. Adelantar una hora deja atrás los fallos de las pruebas anteriores.
+    @BeforeEach
+    void dejarAtrasLosFallosDeOtrasPruebas() {
+        reloj.avanzar(Duration.ofHours(1));
+    }
 
     // Sin correo, o con uno vacío o en blanco, el alta se frena en la validación: 400 con el error en el campo
     // email, y PacienteService ni se entera. Con "   " también falla @Email, así que llegan dos errores de email.
@@ -116,6 +167,150 @@ class PacienteControllerTest {
         verify(pacienteService).listar(PageRequest.of(1, 10, Sort.by("nombre", "id")));
     }
 
+    // ----- El código para activar la cuenta web (BUG-11) -----
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"RECEPCIONISTA", "ADMINISTRADOR"})
+    @DisplayName("Recepción y los administradores generan el código de un paciente: responde 200 con el código")
+    void recepcionGeneraElCodigo(Rol rol) throws Exception {
+        when(pacienteService.generarCodigoDeActivacion(5L)).thenReturn(new DatosCodigoDeActivacion(
+                "K7MX-3QPA", CORREO_PACIENTE, LocalDateTime.of(2026, 12, 12, 10, 0)));
+
+        mvc.perform(post("/pacientes/5/codigo-activacion")
+                        .header("Authorization", tokenDe(rol)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.codigo").value("K7MX-3QPA"))
+                .andExpect(jsonPath("$.correo").value(CORREO_PACIENTE))
+                .andExpect(jsonPath("$.vence").value("2026-12-12T10:00:00"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"PACIENTE", "MEDICO"})
+    @DisplayName("Un paciente o un médico no pueden generar códigos: responde 403")
+    void otrosRolesNoGeneranCodigos(Rol rol) throws Exception {
+        mvc.perform(post("/pacientes/5/codigo-activacion")
+                        .header("Authorization", tokenDe(rol)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(pacienteService);
+    }
+
+    @Test
+    @DisplayName("Sin iniciar sesión no se puede generar un código: responde 401")
+    void sinSesionNoHayCodigo() throws Exception {
+        mvc.perform(post("/pacientes/5/codigo-activacion"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(pacienteService);
+    }
+
+    // ----- Corregir el correo de un paciente sin cuenta web (docs/adr/0012) -----
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"RECEPCIONISTA", "ADMINISTRADOR"})
+    @DisplayName("Recepción y los administradores corrigen el correo de un paciente: responde 200 con la ficha")
+    void recepcionCorrigeElCorreo(Rol rol) throws Exception {
+        when(pacienteService.corregirCorreo(eq(5L), any())).thenReturn(new DatosDetallePaciente(
+                5L, "Paciente De Prueba", CORREO_PACIENTE, "987654321", DNI, null));
+
+        corregirCorreo(tokenDe(rol), CORREO_PACIENTE)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(CORREO_PACIENTE));
+
+        verify(pacienteService).corregirCorreo(eq(5L), argThat(datos -> CORREO_PACIENTE.equals(datos.email())));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"PACIENTE", "MEDICO"})
+    @DisplayName("Un paciente o un médico no corrigen el correo de una ficha: responde 403")
+    void otrosRolesNoCorrigenCorreos(Rol rol) throws Exception {
+        corregirCorreo(tokenDe(rol), CORREO_PACIENTE)
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(pacienteService);
+    }
+
+    // Como en el alta por mostrador: sin correo, en blanco o sin la forma de un correo, la petición se frena en la
+    // validación, y PacienteService ni se entera.
+    @ParameterizedTest(name = "email = [{0}]")
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "sin-arroba"})
+    @DisplayName("Sin un correo válido no se corrige nada: responde 400 con el error en email")
+    void sinCorreoValidoNoSeCorrige(String email) throws Exception {
+        corregirCorreo(tokenDe(Rol.RECEPCIONISTA), email)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores").isNotEmpty())
+                .andExpect(jsonPath("$.errores[*].campo", everyItem(is("email"))));
+
+        verifyNoInteractions(pacienteService);
+    }
+
+    // ----- Activar la cuenta web con el código (BUG-11) -----
+    // Ninguna de estas peticiones lleva token: el paciente todavía no tiene cuenta.
+
+    @Test
+    @DisplayName("Sin iniciar sesión, el paciente activa su cuenta con el código: responde 200 con su correo")
+    void activaSuCuentaSinSesion() throws Exception {
+        when(pacienteService.activarCuenta(any())).thenReturn(new DatosCuentaActivada(CORREO_PACIENTE));
+
+        activarCuenta(DNI, "K7MX-3QPA", CONTRASENIA)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.correo").value(CORREO_PACIENTE));
+
+        verify(pacienteService).activarCuenta(new DatosActivarCuenta(DNI, "K7MX-3QPA", CONTRASENIA));
+    }
+
+    @Test
+    @DisplayName("Con una contraseña débil no se activa la cuenta: responde 400 con el error en contrasenia")
+    void contraseniaDebil() throws Exception {
+        activarCuenta(DNI, "K7MX-3QPA", "corta")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores").isNotEmpty())
+                .andExpect(jsonPath("$.errores[*].campo", everyItem(is("contrasenia"))));
+
+        verifyNoInteractions(pacienteService);
+    }
+
+    @Test
+    @DisplayName("Tras 5 códigos equivocados con un DNI, el sexto intento responde 429 sin llegar al servicio")
+    void cincoCodigosEquivocados() throws Exception {
+        fallarCincoVeces(DNI);
+
+        // Ni con el código correcto: el límite responde antes de mirarlo.
+        activarCuenta(DNI, "K7MX-3QPA", CONTRASENIA)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, "900"))
+                .andExpect(jsonPath("$.detail").value(DEMASIADOS_INTENTOS));
+        verify(pacienteService, times(5)).activarCuenta(any());
+    }
+
+    @Test
+    @DisplayName("El bloqueo es por DNI: tras 5 códigos equivocados con un DNI, otro DNI todavía puede intentarlo")
+    void elBloqueoEsPorDni() throws Exception {
+        fallarCincoVeces(DNI);
+
+        // Llega al servicio, que también rechaza su código, pero no responde 429.
+        activarCuenta(OTRO_DNI, "K7MX-3QPA", CONTRASENIA)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(CODIGO_INVALIDO));
+        verify(pacienteService, times(6)).activarCuenta(any());
+    }
+
+    @Test
+    @DisplayName("Los otros errores, como una ficha dada de baja, no cuentan como intentos fallidos")
+    void otrosErroresNoCuentan() throws Exception {
+        var fichaDeBaja = new ValidacionException("Tu ficha está suspendida o dada de baja: consulta en recepción");
+        when(pacienteService.activarCuenta(any())).thenThrow(fichaDeBaja);
+
+        // Seis veces, una más que el límite, y ninguna responde 429.
+        for (int i = 0; i < 6; i++) {
+            activarCuenta(DNI, "K7MX-3QPA", CONTRASENIA)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(fichaDeBaja.getMessage()));
+        }
+        verify(pacienteService, times(6)).activarCuenta(any());
+    }
+
     // Un alta por mostrador con datos de ejemplo, que solo cambia en el correo (null va como null en el JSON).
     private static String altaCon(String email) {
         var correo = email == null ? "null" : "\"" + email + "\"";
@@ -135,6 +330,36 @@ class PacienteControllerTest {
                   }
                 }
                 """.formatted(correo);
+    }
+
+    // PUT /pacientes/5/correo con ese token y ese correo (null va como null en el JSON).
+    private ResultActions corregirCorreo(String token, String email) throws Exception {
+        var correo = email == null ? "null" : "\"" + email + "\"";
+        return mvc.perform(put("/pacientes/5/correo")
+                .header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": %s}
+                        """.formatted(correo)));
+    }
+
+    // Cinco intentos con un código equivocado y ese DNI. El servicio simulado rechaza todos los códigos.
+    private void fallarCincoVeces(String documento) throws Exception {
+        when(pacienteService.activarCuenta(any())).thenThrow(new CodigoDeActivacionInvalidoException());
+        for (int i = 0; i < 5; i++) {
+            activarCuenta(documento, "ABCD-EFGH", CONTRASENIA)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value(CODIGO_INVALIDO));
+        }
+    }
+
+    // POST /pacientes/activar-cuenta sin token, como lo enviará la página para activar la cuenta.
+    private ResultActions activarCuenta(String documento, String codigo, String contrasenia) throws Exception {
+        return mvc.perform(post("/pacientes/activar-cuenta")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"documento": "%s", "codigo": "%s", "contrasenia": "%s"}
+                        """.formatted(documento, codigo, contrasenia)));
     }
 
     // Un usuario con ese rol, que el filtro de seguridad encuentra por su correo, y la cabecera con su token.

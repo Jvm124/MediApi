@@ -1,0 +1,7 @@
+# Lo que no se manda a Docker al construir la imagen del backend.
+target/
+.idea/
+*.iml
+# Las credenciales locales nunca entran en la imagen: en Docker llegan como variables de entorno.
+.env
+.env.*

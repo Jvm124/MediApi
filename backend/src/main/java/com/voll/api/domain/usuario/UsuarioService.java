@@ -1,6 +1,7 @@
 package com.voll.api.domain.usuario;
 
 import com.voll.api.domain.ValidacionException;
+import com.voll.api.domain.consulta.CancelacionPorBaja;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,6 +15,7 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CancelacionPorBaja cancelacionPorBaja;
 
     @Transactional
     public DatosDetalleUsuario registrarUsuarios(DatosRegistroUsuario datos) {
@@ -38,6 +40,8 @@ public class UsuarioService {
         var usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ValidacionException("No existe un usuario con el id informado"));
         usuario.suspender();
+        // Si es un médico o un paciente, sus consultas futuras se cancelan solas (docs/adr/0011).
+        cancelacionPorBaja.deLaFichaDe(usuario);
     }
     @Transactional
     public void reactivar(Long id, Usuario adminLogueado) {
@@ -59,6 +63,8 @@ public class UsuarioService {
         var usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ValidacionException("No existe un usuario con el id informado"));
         usuario.darDeBaja();
+        // Si es un médico o un paciente, sus consultas futuras se cancelan solas (docs/adr/0011).
+        cancelacionPorBaja.deLaFichaDe(usuario);
     }
 
 

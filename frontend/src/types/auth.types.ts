@@ -33,6 +33,19 @@ export interface RegisterRequest {
     password: string;
     direccion: DatosDireccion;
 }
+
+// Activar la cuenta web de un paciente registrado en recepción (BUG-11): su DNI, el código que le dieron allí y la
+// contraseña que elige. El backend responde con el correo de su ficha, que es con el que inicia sesión.
+export interface ActivarCuentaRequest {
+    documento: string;
+    codigo: string;
+    contrasenia: string;
+}
+
+export interface CuentaActivada {
+    correo: string;
+}
+
 export interface ReservarRequest {
     medico: number;
     paciente: number;

@@ -51,7 +51,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ReservaDeConsultasConMySQLTest {
 
     @TestConfiguration(proxyBeanMethods = false)
-    @Import({ReservaDeConsultas.class, MedicoService.class, UsuarioService.class})
+    // CancelacionPorBaja: MedicoService y UsuarioService cancelan las consultas de quien se da de baja (ADR 0011).
+    @Import({ReservaDeConsultas.class, MedicoService.class, UsuarioService.class, CancelacionPorBaja.class})
     @ComponentScan(basePackageClasses = ValidadorDeConsultas.class) // los validadores de la reserva y la cancelación
     static class Configuracion {
 
@@ -242,8 +243,9 @@ class ReservaDeConsultasConMySQLTest {
     }
 
     private Paciente registrarPaciente(int numero) {
-        var paciente = new Paciente(new DatosRegistroPaciente("Paciente " + numero, "paciente" + numero + "@ejemplo.com",
-                "98765432" + numero, "2000000" + numero, direccion(), "Clave-de-prueba-1"));
+        var paciente = new Paciente(new DatosRegistroPaciente("Paciente " + numero,
+                "paciente" + numero + "@ejemplo.com", "98765432" + numero, "2000000" + numero, direccion(),
+                "Clave-de-prueba-1"));
         em.persist(paciente);
         return paciente;
     }

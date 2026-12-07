@@ -24,11 +24,11 @@ public class Consulta {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "medico_id")
-    private Medico idMedico;
+    private Medico medico;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "paciente_id")
-    private Paciente idPaciente;
+    private Paciente paciente;
 
     private LocalDateTime fecha;
 
@@ -39,8 +39,8 @@ public class Consulta {
     private EstadoConsulta estado;
 
     public Consulta(Medico medico, Paciente paciente, LocalDateTime fecha) {
-        this.idMedico = medico;
-        this.idPaciente = paciente;
+        this.medico = medico;
+        this.paciente = paciente;
         this.fecha = fecha;
         this.estado = EstadoConsulta.PROGRAMADA;
         this.motivo = null;

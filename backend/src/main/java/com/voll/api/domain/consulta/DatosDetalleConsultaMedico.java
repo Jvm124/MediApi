@@ -13,9 +13,9 @@ public record DatosDetalleConsultaMedico(
     public DatosDetalleConsultaMedico(Consulta consulta) {
         this(
                 consulta.getId(),
-                consulta.getIdPaciente().getId(),
-                consulta.getIdPaciente().getNombre(),
-                consulta.getIdMedico().getId(),
+                consulta.getPaciente().getId(),
+                consulta.getPaciente().getNombre(),
+                consulta.getMedico().getId(),
                 consulta.getFecha(),
                 consulta.getEstado()
         );

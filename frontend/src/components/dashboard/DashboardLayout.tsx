@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { Menu, X, LogOut, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -17,13 +17,7 @@ interface Props {
 
 const DashboardLayout = ({ title, navItems, children }: Props) => {
     const { user, logout } = useAuth();
-    const navigate = useNavigate();
     const [open, setOpen] = useState(false);
-
-    const handleLogout = async () => {
-        await logout();
-        navigate('/');
-    };
 
     const iniciales =
         user?.nombreCompleto
@@ -59,7 +53,7 @@ const DashboardLayout = ({ title, navItems, children }: Props) => {
             </nav>
 
             <button
-                onClick={handleLogout}
+                onClick={logout}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-100 mt-auto"
             >
                 <LogOut size={18} /> Cerrar sesión
@@ -86,14 +80,14 @@ const DashboardLayout = ({ title, navItems, children }: Props) => {
             )}
 
             <div className="lg:pl-60">
-                <header className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-gray-200 px-4 md:px-8 py-3 flex items-center justify-between">
+                <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-sm border-b border-gray-200 px-4 md:px-8 py-3 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <button onClick={() => setOpen(true)} className="lg:hidden text-gray-600" aria-label="Abrir menú">
                             <Menu size={24} />
                         </button>
                         <h1 className="text-lg font-bold">{title}</h1>
                     </div>
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-primary-light text-white flex items-center justify-center text-sm font-bold">
+                    <div className="w-9 h-9 rounded-full bg-linear-to-br from-primary to-primary-light text-white flex items-center justify-center text-sm font-bold">
                         {iniciales}
                     </div>
                 </header>

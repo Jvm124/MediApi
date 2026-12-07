@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 public class ValidadorMedicoConOtraConsultaEnElMismoHorario implements ValidadorDeConsultas {
     private final ConsultaRepository consultaRepository;
     public void validar(DatosReservaConsulta datos){
-        var medicoTieneOtraConsultaEnElMismoHorario = consultaRepository.existsByIdMedicoIdAndFechaAndEstado(
+        var medicoTieneOtraConsultaEnElMismoHorario = consultaRepository.existsByMedicoIdAndFechaAndEstado(
                 datos.idMedico(), datos.fecha(), EstadoConsulta.PROGRAMADA);
         if (medicoTieneOtraConsultaEnElMismoHorario){
             throw new ValidacionException("Medico ya tiene otra consulta en esa misma fecha y hora");

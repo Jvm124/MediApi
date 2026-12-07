@@ -30,15 +30,15 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Prueba lo que usa el panel de recepción para ver y cancelar las consultas de un paciente (paso 3 de BUG-04 de
  * docs/revisiones/0001-revision-inicial.md): quién puede pedir GET /consultas/paciente/{id}, y que recepción
- * cancela con DELETE /consultas/{id} y el motivo en el cuerpo. Usa la seguridad real (SecurityConfigurations,
+ * cancela con POST /consultas/{id}/cancelar y el motivo en el cuerpo. Usa la seguridad real (SecurityConfigurations,
  * SecurityFilter, TokenService y los @PreAuthorize del controlador); solo se simulan la base de datos
  * (UsuarioRepository) y ReservaDeConsultas.
  */
@@ -87,9 +87,9 @@ class ConsultaControllerTest {
     }
 
     @Test
-    @DisplayName("Recepción cancela una consulta con el motivo en el cuerpo del DELETE")
+    @DisplayName("Recepción cancela una consulta con el motivo en el cuerpo del POST")
     void recepcionCancelaConMotivo() throws Exception {
-        mvc.perform(delete("/consultas/10")
+        mvc.perform(post("/consultas/10/cancelar")
                         .header("Authorization", tokenDe(Rol.RECEPCIONISTA))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"motivo\": \"PACIENTE_DESISTIO\"}"))
@@ -102,7 +102,7 @@ class ConsultaControllerTest {
     @Test
     @DisplayName("Sin motivo no se cancela: responde 400 y no llega a ReservaDeConsultas")
     void sinMotivoNoSeCancela() throws Exception {
-        mvc.perform(delete("/consultas/10")
+        mvc.perform(post("/consultas/10/cancelar")
                         .header("Authorization", tokenDe(Rol.RECEPCIONISTA))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))

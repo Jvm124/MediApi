@@ -27,7 +27,8 @@ public class UsuarioController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMINISTRADOR')")
-    public ResponseEntity<Page<DatosListaUsuario>> listarUsuarios(@PageableDefault(size = 10, sort = {"correo"}) Pageable paginacion) {
+    public ResponseEntity<Page<DatosListaUsuario>> listarUsuarios(
+            @PageableDefault(size = 10, sort = {"correo"}) Pageable paginacion) {
         return ResponseEntity.ok(usuarioService.listarUsuarios(paginacion));
     }
     @PatchMapping("/{id}/suspender")

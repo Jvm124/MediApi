@@ -7,10 +7,11 @@ Aun no esta terminado
 - React 19
 - TypeScript
 - Vite
-- TailwindCSS
+- Tailwind CSS 4 (pide Safari 16.4, Chrome 111 o Firefox 128, o más nuevos: ver el [ADR 0013](../docs/adr/0013-tailwind-4.md))
 - React Router
 - React Hook Form + Zod
 - Axios
+- Vitest + Testing Library (pruebas)
 
 ## 📦 Instalación
 
@@ -29,6 +30,15 @@ npm run dev
 ```bash
 npm run build
 ```
+
+## 🧪 Pruebas
+
+```bash
+npm test
+```
+
+Ejecuta una vez las pruebas de `src/**/*.test.ts` y `src/**/*.test.tsx` con Vitest y Testing Library, en un navegador
+simulado (jsdom) y con el backend simulado. `npm run test:watch` las repite cada vez que guardas un archivo.
 
 ## ⚙️ Variables de entorno
 

@@ -23,6 +23,17 @@ Aquí queda registrado qué decidimos, qué falló y cómo se arregló, y qué i
 - [0001 — Monorepo para backend y frontend](adr/0001-monorepo.md)
 - [0002 — Crear el administrador inicial con variables de entorno](adr/0002-admin-inicial-por-variables-de-entorno.md)
 - [0003 — Leer las credenciales locales del backend desde `backend/.env`](adr/0003-credenciales-locales-en-env.md)
+- [0004 — Vaciar la migración V5 y reparar su checksum](adr/0004-vaciar-v5-y-reparar-su-checksum.md)
+- [0005 — Limitar los intentos fallidos de login en memoria](adr/0005-limite-de-intentos-de-login.md)
+- [0006 — La ficha del médico o del paciente sigue a su cuenta](adr/0006-la-ficha-sigue-a-la-cuenta.md)
+- [0007 — El correo del paciente es obligatorio, también en el alta por mostrador](adr/0007-el-correo-del-paciente-es-obligatorio.md)
+- [0008 — El paciente de mostrador activa su cuenta web con un código de recepción](adr/0008-codigo-de-recepcion-para-la-cuenta-web.md)
+- [0009 — Perfiles `dev` y `prod`, con `dev` por defecto](adr/0009-perfiles-dev-y-prod.md)
+- [0010 — El token de la sesión sigue en `sessionStorage`](adr/0010-el-token-sigue-en-sessionstorage.md)
+- [0011 — Las consultas futuras de quien se suspende o se da de baja se cancelan solas](adr/0011-las-consultas-de-quien-se-da-de-baja-se-cancelan.md)
+- [0012 — Recepción corrige el correo de un paciente que todavía no tiene cuenta web](adr/0012-recepcion-corrige-el-correo-sin-cuenta-web.md)
+- [0013 — Tailwind CSS 4, y los navegadores que admite la app](adr/0013-tailwind-4.md)
+- [0014 — MediApi entero con Docker, detrás de nginx](adr/0014-docker-compose-con-nginx.md)
 
 ### Problemas resueltos
 
