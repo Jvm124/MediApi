@@ -6,6 +6,8 @@ export interface PacienteLista {
     nombre: string;
     email: string;
     telefono: string;
+    // Si ya puede entrar a la web. Si no, recepción le puede dar el código para activar su cuenta (BUG-11).
+    tieneCuentaWeb: boolean;
 }
 
 // Coincide con DatosDetallePaciente del backend (GET /pacientes/{id}), sin la dirección, que aquí no se usa.
