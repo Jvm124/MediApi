@@ -1,6 +1,7 @@
 package com.voll.api.domain.medico;
 
 import com.voll.api.domain.ValidacionException;
+import com.voll.api.domain.consulta.CancelacionPorBaja;
 import com.voll.api.domain.usuario.EstadoUsuario;
 import com.voll.api.domain.usuario.Rol;
 import com.voll.api.domain.usuario.Usuario;
@@ -17,6 +18,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -35,6 +37,8 @@ class MedicoServiceTest {
     private UsuarioRepository usuarioRepository;
     @Mock
     private PasswordEncoder passwordEncoder; // MedicoService lo pide en su constructor; estas pruebas no lo usan
+    @Mock
+    private CancelacionPorBaja cancelacionPorBaja;
 
     @InjectMocks
     private MedicoService medicoService;
@@ -51,6 +55,8 @@ class MedicoServiceTest {
 
         assertThat(medico.getActivo()).isFalse();
         assertThat(cuenta.getEstado()).isEqualTo(EstadoUsuario.BAJA);
+        // Sus consultas futuras se cancelan (docs/adr/0011).
+        verify(cancelacionPorBaja).deMedico(ID_MEDICO);
     }
 
     @Test
@@ -89,7 +95,7 @@ class MedicoServiceTest {
         assertThatThrownBy(() -> medicoService.eliminar(ID_MEDICO))
                 .isInstanceOf(ValidacionException.class)
                 .hasMessage("El médico está suspendido o dado de baja");
-        verifyNoInteractions(usuarioRepository);
+        verifyNoInteractions(usuarioRepository, cancelacionPorBaja);
     }
 
     private static Medico medico(boolean activo) {

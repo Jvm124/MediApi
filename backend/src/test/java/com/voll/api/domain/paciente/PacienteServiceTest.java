@@ -1,6 +1,7 @@
 package com.voll.api.domain.paciente;
 
 import com.voll.api.domain.ValidacionException;
+import com.voll.api.domain.consulta.CancelacionPorBaja;
 import com.voll.api.domain.usuario.EstadoUsuario;
 import com.voll.api.domain.usuario.Rol;
 import com.voll.api.domain.usuario.Usuario;
@@ -59,6 +60,8 @@ class PacienteServiceTest {
     private UsuarioRepository usuarioRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private CancelacionPorBaja cancelacionPorBaja;
 
     private PacienteService pacienteService;
 
@@ -67,7 +70,8 @@ class PacienteServiceTest {
     @BeforeEach
     void crearServicio() {
         var reloj = Clock.fixed(AHORA.atZone(ZONA_DE_LA_CLINICA).toInstant(), ZONA_DE_LA_CLINICA);
-        pacienteService = new PacienteService(pacienteRepository, usuarioRepository, passwordEncoder, reloj);
+        pacienteService = new PacienteService(pacienteRepository, usuarioRepository, passwordEncoder, reloj,
+                cancelacionPorBaja);
     }
 
     @Test
@@ -82,6 +86,8 @@ class PacienteServiceTest {
 
         assertThat(paciente.getActivo()).isFalse();
         assertThat(cuenta.getEstado()).isEqualTo(EstadoUsuario.BAJA);
+        // Sus consultas futuras se cancelan (docs/adr/0011).
+        verify(cancelacionPorBaja).dePaciente(ID_PACIENTE);
     }
 
     @Test
@@ -99,6 +105,7 @@ class PacienteServiceTest {
 
         assertThat(paciente.getActivo()).isFalse();
         assertThat(cuenta.getEstado()).isEqualTo(EstadoUsuario.BAJA);
+        verify(cancelacionPorBaja).dePaciente(ID_PACIENTE);
     }
 
     @Test

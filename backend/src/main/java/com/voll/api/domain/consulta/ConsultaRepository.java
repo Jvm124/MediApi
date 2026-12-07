@@ -47,4 +47,10 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
             """)
     List<Consulta> buscarProgramadasDelMedico(@Param("idMedico") Long idMedico,
                                               @Param("estado") EstadoConsulta estado);
+
+    // Las consultas que todavía no llegan, para cancelarlas cuando su médico o su paciente se suspende o se da de baja
+    // (CancelacionPorBaja, docs/adr/0011).
+    List<Consulta> findByMedicoIdAndEstadoAndFechaAfter(Long idMedico, EstadoConsulta estado, LocalDateTime desde);
+
+    List<Consulta> findByPacienteIdAndEstadoAndFechaAfter(Long idPaciente, EstadoConsulta estado, LocalDateTime desde);
 }
