@@ -1,0 +1,61 @@
+# MediApi entero con Docker: MySQL, el backend y el frontend (nginx). Ver el ADR 0014 y el README.
+#   docker compose up --build    lo construye y lo arranca: http://localhost:8088
+#   docker compose down          lo detiene (los datos de MySQL quedan en su volumen)
+# Los secretos van en .env, en esta misma carpeta: cópialo de .env.example.
+
+# El nombre del proyecto: los contenedores, la red y el volumen empiezan con «mediapi», y docker compose solo toca
+# lo de este proyecto, nunca los contenedores ni las bases de otros.
+name: mediapi
+
+services:
+  mysql:
+    # La misma versión que usan las pruebas con Testcontainers.
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: vollmed_api
+      # El usuario del backend, con permisos solo sobre vollmed_api, como en el README.
+      MYSQL_USER: vollmed_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta MYSQL_ROOT_PASSWORD en .env}
+    # Sin «ports»: solo lo ve el backend, por la red de este proyecto. Así no choca con un MySQL que ya use el
+    # puerto 3306 en tu PC.
+    volumes:
+      - mysql-datos:/var/lib/mysql
+    healthcheck:
+      # mysqladmin ping responde en cuanto MySQL acepta conexiones, sin usuario ni contraseña.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    environment:
+      # Como en un servidor: sin Swagger ni el SQL en la consola (ADR 0009).
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/vollmed_api
+      DB_USERNAME: vollmed_app
+      DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      CORS_ORIGENES: http://localhost:${MEDIAPI_PUERTO:-8088}
+      # El backend está detrás de nginx: la IP de quien inicia sesión llega en la cabecera X-Forwarded-For, que
+      # escribe nginx. Sin esto, todos tendrían la IP de nginx y compartirían el límite de intentos (ADR 0005).
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    # Sin «ports»: al backend se llega solo a través de nginx, en /api/.
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    # Solo en 127.0.0.1: se abre desde esta PC, no desde otras de la red. MEDIAPI_PUERTO cambia el puerto.
+    ports:
+      - "127.0.0.1:${MEDIAPI_PUERTO:-8088}:8080"
+    depends_on:
+      - backend
+
+volumes:
+  mysql-datos:

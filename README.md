@@ -75,6 +75,21 @@ npm run dev
 
 La aplicación queda en <http://localhost:5173>. Con el perfil `dev`, el backend solo acepta peticiones del navegador (CORS) desde ese origen.
 
+## Con Docker
+
+Otra forma de levantar MediApi entero, sin instalar Java, Node ni MySQL: con Docker Desktop y [`docker-compose.yml`](docker-compose.yml). Arma tres contenedores: MySQL, el backend con el perfil `prod` y el frontend servido por nginx, que además pasa al backend lo que llega a `/api/`. Más detalles en el [ADR 0014](docs/adr/0014-docker-compose-con-nginx.md).
+
+1. Copia `.env.example`, el de la raíz, como `.env` y completa los valores. Git ignora `.env`.
+2. Desde la raíz del repositorio, ejecuta `docker compose up --build`.
+3. Abre <http://localhost:8088>. La primera vez tarda varios minutos: descarga las imágenes y las dependencias.
+
+Para detenerlo, `docker compose down`. Los datos de MySQL quedan en el volumen `mediapi_mysql-datos` y vuelven la próxima vez.
+
+- Todo lo que crea empieza con `mediapi` (contenedores, red y volumen), y `docker compose` solo toca lo de este proyecto. No uses `docker system prune` ni `docker volume prune`: también borran lo de otros proyectos.
+- MySQL y el backend no se abren en tu PC, así que no chocan con tu MySQL local ni con el backend de IntelliJ. Solo se abre el puerto 8088, y solo para esta PC; `MEDIAPI_PUERTO`, en `.env`, lo cambia.
+- El usuario `vollmed_app` lo crea el contenedor de MySQL la primera vez, con `DB_PASSWORD`. Si después cambias `DB_PASSWORD`, MySQL sigue con la anterior, porque el usuario ya existe.
+- Si `DB_PASSWORD` o `JWT_SECRET` también son variables de entorno de Windows, `docker compose` usa esas y no las de `.env`.
+
 ## En un servidor
 
 MediApi todavía no está desplegado. Cuando lo esté, el backend arrancará con el perfil `prod`: sin Swagger, sin el SQL en la consola y con estas variables de entorno.
@@ -90,7 +105,7 @@ MediApi todavía no está desplegado. Cuando lo esté, el backend arrancará con
 
 Sin `DB_URL` o sin `CORS_ORIGENES`, el backend no arranca. Más detalles en el [ADR 0009](docs/adr/0009-perfiles-dev-y-prod.md).
 
-El servidor que entregue el frontend tiene que enviar la cabecera `Content-Security-Policy` con `script-src 'self'`, para que el navegador solo ejecute los scripts del propio sitio. Es la defensa fuerte contra un XSS, que podría leer el token de la sesión en `sessionStorage`. Más detalles en el [ADR 0010](docs/adr/0010-el-token-sigue-en-sessionstorage.md).
+El servidor que entregue el frontend tiene que enviar la cabecera `Content-Security-Policy` con `script-src 'self'`, para que el navegador solo ejecute los scripts del propio sitio. Es la defensa fuerte contra un XSS, que podría leer el token de la sesión en `sessionStorage`. Más detalles en el [ADR 0010](docs/adr/0010-el-token-sigue-en-sessionstorage.md). Con Docker, la envía nginx ([ADR 0014](docs/adr/0014-docker-compose-con-nginx.md)).
 
 ## Flujo de trabajo con git
 

@@ -1,0 +1,6 @@
+# Los archivos que lee Docker, dentro de contenedores Linux: siempre con finales de línea LF, también en Windows.
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+*.conf text eol=lf
+docker-compose.yml text eol=lf
+/.env.example text eol=lf

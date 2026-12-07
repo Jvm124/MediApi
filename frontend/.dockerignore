@@ -1,0 +1,8 @@
+# Lo que no se manda a Docker al construir la imagen del frontend.
+node_modules/
+dist/
+*.tsbuildinfo
+.idea/
+# frontend/.env es para npm run dev. En Docker, la dirección del backend llega con VITE_API_BASE_URL (Dockerfile).
+.env
+.env.*
