@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -122,9 +123,13 @@ public class PacienteService {
         return new DatosCuentaActivada(paciente.getEmail());
     }
 
+    // La lista de recepción. Cada paciente dice si ya tiene cuenta web, para no ofrecerle el código de activación a
+    // quien ya puede entrar. Las cuentas de toda la página se buscan en una sola consulta.
     public Page<DatosListaPaciente> listar(Pageable paginacion) {
-        return pacienteRepository.findAllByActivoTrue(paginacion)
-                .map(DatosListaPaciente::new);
+        var pacientes = pacienteRepository.findAllByActivoTrue(paginacion);
+        var ids = pacientes.map(Paciente::getId).toList();
+        var conCuenta = ids.isEmpty() ? Set.<Long>of() : usuarioRepository.idsDePacientesConCuenta(ids);
+        return pacientes.map(paciente -> new DatosListaPaciente(paciente, conCuenta.contains(paciente.getId())));
     }
 
     public DatosDetallePaciente detallar(Long id) {

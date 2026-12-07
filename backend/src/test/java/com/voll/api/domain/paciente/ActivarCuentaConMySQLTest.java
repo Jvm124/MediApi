@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -31,10 +32,12 @@ import java.time.LocalDateTime;
 import static com.voll.api.infra.reloj.ConfiguracionDelReloj.ZONA_DE_LA_CLINICA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * Prueba contra un MySQL real el código con el que un paciente de mostrador activa su cuenta web (BUG-11): que se
- * guarda como huella, y que con él el paciente crea su cuenta y entra con su correo y su contraseña.
+ * guarda como huella, y que con él el paciente crea su cuenta y entra con su correo y su contraseña. También que la
+ * lista de recepción dice quién ya tiene cuenta web.
  * Testcontainers arranca MySQL en Docker, Flyway aplica las migraciones (también la V10, que agrega las columnas del
  * código) y al terminar se descarta, así que tu base vollmed_api no se toca.
  */
@@ -157,6 +160,26 @@ class ActivarCuentaConMySQLTest {
 
         assertThatThrownBy(() -> activar(anterior)).isInstanceOf(CodigoDeActivacionInvalidoException.class);
         assertThat(activar(nuevo).correo()).isEqualTo(CORREO);
+    }
+
+    @Test
+    @DisplayName("La lista de recepción dice quién ya tiene cuenta web: el de mostrador no, hasta que la activa")
+    void laListaDiceQuienTieneCuentaWeb() {
+        var deMostrador = pacienteService.registrarPorStaff(altaPorMostrador()).id();
+        var deLaWeb = pacienteService.registrar(registroWeb()).id();
+        var codigo = pacienteService.generarCodigoDeActivacion(deMostrador).codigo();
+        guardarYOlvidar();
+
+        assertThat(pacienteService.listar(PageRequest.of(0, 10)).getContent())
+                .extracting(DatosListaPaciente::id, DatosListaPaciente::tieneCuentaWeb)
+                .containsExactlyInAnyOrder(tuple(deMostrador, false), tuple(deLaWeb, true));
+
+        activar(codigo);
+        guardarYOlvidar();
+
+        assertThat(pacienteService.listar(PageRequest.of(0, 10)).getContent())
+                .extracting(DatosListaPaciente::id, DatosListaPaciente::tieneCuentaWeb)
+                .containsExactlyInAnyOrder(tuple(deMostrador, true), tuple(deLaWeb, true));
     }
 
     // Luis activa su cuenta con ese código, como lo haría desde la página de activación.

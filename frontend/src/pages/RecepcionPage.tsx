@@ -32,18 +32,23 @@ const FORMULARIO_VACIO: AltaMostradorFormData = {
 // Los enlaces y botones de acción: texto azul que se subraya al pasar el ratón.
 const ACCION = 'whitespace-nowrap text-sm font-medium text-primary hover:underline';
 
-// Lo que recepción puede hacer con cada paciente de la lista. Si no caben en una línea, bajan a la siguiente.
-const AccionesDelPaciente = ({ id, onCodigoWeb }: { id: number; onCodigoWeb: () => void }) => (
+// Lo que recepción puede hacer con cada paciente de la lista. Si no caben en una línea, bajan a la siguiente. Quien
+// ya tiene cuenta web no necesita el código para activarla: en vez del botón, se dice que ya la tiene.
+const AccionesDelPaciente = ({ paciente, onCodigoWeb }: { paciente: PacienteLista; onCodigoWeb: () => void }) => (
     <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">
-        <Link to={`/recepcion/reservar/${id}`} className={ACCION}>
+        <Link to={`/recepcion/reservar/${paciente.id}`} className={ACCION}>
             Reservar
         </Link>
-        <Link to={`/recepcion/consultas/${id}`} className={ACCION}>
+        <Link to={`/recepcion/consultas/${paciente.id}`} className={ACCION}>
             Ver consultas
         </Link>
-        <button type="button" onClick={onCodigoWeb} className={ACCION}>
-            Código web
-        </button>
+        {paciente.tieneCuentaWeb ? (
+            <span className="whitespace-nowrap text-sm text-gray-500">Tiene cuenta web</span>
+        ) : (
+            <button type="button" onClick={onCodigoWeb} className={ACCION}>
+                Código web
+            </button>
+        )}
     </div>
 );
 
@@ -151,7 +156,7 @@ const RecepcionPage = () => {
                                         <td className="py-3 pr-4">{p.telefono}</td>
                                         <td className="py-3 text-right">
                                             <AccionesDelPaciente
-                                                id={p.id}
+                                                paciente={p}
                                                 onCodigoWeb={() => setPacienteDelCodigo(p)}
                                             />
                                         </td>
@@ -168,7 +173,7 @@ const RecepcionPage = () => {
                                         <p className="text-sm text-gray-500">{p.telefono}</p>
                                         <div className="mt-2">
                                             <AccionesDelPaciente
-                                                id={p.id}
+                                                paciente={p}
                                                 onCodigoWeb={() => setPacienteDelCodigo(p)}
                                             />
                                         </div>

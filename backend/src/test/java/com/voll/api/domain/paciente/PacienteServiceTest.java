@@ -15,15 +15,21 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static com.voll.api.infra.reloj.ConfiguracionDelReloj.ZONA_DE_LA_CLINICA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -40,6 +46,7 @@ import static org.mockito.Mockito.when;
  *     <li>El código con el que un paciente de mostrador activa su cuenta web (generarCodigoDeActivacion, BUG-11),
  *     la activación con ese código (activarCuenta) y los mensajes del registro web cuando el DNI o el correo ya
  *     tienen ficha. Todo el camino, contra un MySQL de verdad, lo prueba ActivarCuentaConMySQLTest.</li>
+ *     <li>La lista de recepción (listar), que dice qué pacientes ya tienen cuenta web.</li>
  * </ul>
  */
 @ExtendWith(MockitoExtension.class)
@@ -358,6 +365,33 @@ class PacienteServiceTest {
                 .isInstanceOf(ValidacionException.class)
                 .hasMessage("Ya hay un paciente con ese DNI: si ya tienes cuenta, inicia sesión; si te registraron "
                         + "en recepción, pide ahí tu código para activar tu cuenta web");
+    }
+
+    @Test
+    @DisplayName("La lista de recepción dice qué pacientes ya tienen cuenta web, con una sola consulta por página")
+    void laListaDiceQuienTieneCuentaWeb() {
+        var conCuenta = paciente();
+        var deMostrador = new Paciente(3L, "Ana Ruiz", true, "ana@ejemplo.com", null, null, null, null, null);
+        var pagina = PageRequest.of(0, 10);
+        when(pacienteRepository.findAllByActivoTrue(pagina))
+                .thenReturn(new PageImpl<>(List.of(conCuenta, deMostrador), pagina, 2));
+        when(usuarioRepository.idsDePacientesConCuenta(List.of(ID_PACIENTE, 3L))).thenReturn(Set.of(ID_PACIENTE));
+
+        var lista = pacienteService.listar(pagina);
+
+        assertThat(lista.getContent())
+                .extracting(DatosListaPaciente::id, DatosListaPaciente::tieneCuentaWeb)
+                .containsExactly(tuple(ID_PACIENTE, true), tuple(3L, false));
+    }
+
+    @Test
+    @DisplayName("Si la página de la lista viene vacía, no se buscan cuentas")
+    void laListaVacia() {
+        var pagina = PageRequest.of(0, 10);
+        when(pacienteRepository.findAllByActivoTrue(pagina)).thenReturn(Page.empty(pagina));
+
+        assertThat(pacienteService.listar(pagina)).isEmpty();
+        verifyNoInteractions(usuarioRepository);
     }
 
     // Una ficha activa, con su correo y sin código de activación.

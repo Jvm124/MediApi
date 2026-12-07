@@ -75,7 +75,7 @@ Los hallazgos que se vieron al armar el monorepo se confirmaron y ampliaron en l
 
 - [ ] npm 12 bloquea por defecto el `postinstall` de `esbuild` (`allowScripts`). El build funciona igual; hay que decidir si se aprueba con `npm install-scripts approve esbuild`.
 - [x] Un error que ocurría fuera de los controladores, por ejemplo si la base de datos fallaba mientras `SecurityFilter` buscaba al usuario del token, se respondía 401 en vez del error real, y el frontend cerraba la sesión. El servidor reenvía ese error a `/error`, y esa ruta pedía sesión. Desde `fix/ruta-error`, la seguridad deja pasar ese reenvío, y `/error` responde con `detail`, como `TratadorDeErrores` (`RutaDeErrorTest`).
-- [ ] La lista de recepción no muestra qué pacientes ya tienen cuenta web. El botón «Código web» sale en todos, y con uno que ya la tiene, el backend responde «Este paciente ya tiene cuenta web: puede entrar con su correo». Para mostrarlo en la lista, el backend tendría que incluir ese dato en cada paciente de la página (`DatosListaPaciente`).
+- [x] La lista de recepción no mostraba qué pacientes ya tienen cuenta web. El botón «Código web» salía en todos, y con uno que ya la tenía, el backend respondía «Este paciente ya tiene cuenta web: puede entrar con su correo». Desde `feat/cuenta-web-en-recepcion`, cada paciente de la página trae `tieneCuentaWeb` (`DatosListaPaciente`), que el backend busca con una sola consulta por página, y a quien ya tiene cuenta la lista le muestra «Tiene cuenta web» en vez del botón.
 
 ## Pendientes
 
