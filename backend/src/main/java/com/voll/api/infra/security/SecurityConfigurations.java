@@ -1,5 +1,6 @@
 package com.voll.api.infra.security;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,6 +39,11 @@ public class SecurityConfigurations {
                         .requestMatchers(HttpMethod.POST, "/pacientes/activar-cuenta").permitAll()
                         // Swagger solo existe con el perfil dev (CAL-03): con prod, estas rutas responden 404.
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
+                        // Un error que ocurre fuera de los controladores, por ejemplo en un filtro, el servidor
+                        // lo reenvía a /error, y ese reenvío no lleva la sesión. Si la pidiera, se respondería 401
+                        // en vez del error real, y el frontend cerraría la sesión. Pedir /error directamente
+                        // sigue pidiéndola.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .anyRequest().authenticated()
                 )
                 // Sin una autenticación válida se responde 401. Por defecto, Spring respondía 403.
