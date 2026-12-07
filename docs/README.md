@@ -32,6 +32,7 @@ Aquí queda registrado qué decidimos, qué falló y cómo se arregló, y qué i
 - [0010 — El token de la sesión sigue en `sessionStorage`](adr/0010-el-token-sigue-en-sessionstorage.md)
 - [0011 — Las consultas futuras de quien se suspende o se da de baja se cancelan solas](adr/0011-las-consultas-de-quien-se-da-de-baja-se-cancelan.md)
 - [0012 — Recepción corrige el correo de un paciente que todavía no tiene cuenta web](adr/0012-recepcion-corrige-el-correo-sin-cuenta-web.md)
+- [0013 — Tailwind CSS 4, y los navegadores que admite la app](adr/0013-tailwind-4.md)
 
 ### Problemas resueltos
 

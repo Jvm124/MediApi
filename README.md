@@ -7,7 +7,7 @@ Plataforma web para reservar y gestionar citas médicas. Tiene una API REST en S
 | Carpeta | Qué contiene | Se abre con |
 |---|---|---|
 | [`backend/`](backend/) | API REST: Spring Boot 4, Java 21, MySQL, Flyway, Spring Security + JWT, Swagger | IntelliJ IDEA |
-| [`frontend/`](frontend/) | Aplicación web: React 19, TypeScript, Vite, Tailwind CSS | WebStorm |
+| [`frontend/`](frontend/) | Aplicación web: React 19, TypeScript, Vite, Tailwind CSS 4 | WebStorm |
 | [`docs/`](docs/README.md) | Decisiones de arquitectura, problemas resueltos e ideas | — |
 
 ```mermaid
