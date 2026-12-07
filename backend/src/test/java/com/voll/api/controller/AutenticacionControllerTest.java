@@ -49,7 +49,8 @@ class AutenticacionControllerTest {
 
     private static final String CORREO = "usuario@ejemplo.com";
     private static final String CONTRASENIA = "Clave-de-prueba-1";
-    private static final String DEMASIADOS_INTENTOS = "Demasiados intentos fallidos. Vuelve a intentarlo en 15 minutos.";
+    private static final String DEMASIADOS_INTENTOS =
+            "Demasiados intentos fallidos. Vuelve a intentarlo en 15 minutos.";
 
     @TestConfiguration(proxyBeanMethods = false)
     static class Configuracion {
@@ -160,7 +161,8 @@ class AutenticacionControllerTest {
     @Test
     @DisplayName("Si falla la base de datos al buscar al usuario, responde 500 y no «contraseña incorrecta»")
     void fallaLaBaseDeDatos() throws Exception {
-        when(usuarioRepository.findByCorreo(CORREO)).thenThrow(new RuntimeException("Sin conexión con la base de datos"));
+        when(usuarioRepository.findByCorreo(CORREO))
+                .thenThrow(new RuntimeException("Sin conexión con la base de datos"));
 
         iniciarSesion(CONTRASENIA)
                 .andExpect(status().isInternalServerError())

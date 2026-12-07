@@ -28,7 +28,8 @@ public class PacienteController {
     // Auto-registro público (crea paciente + cuenta). Debe estar permitido sin token
     // en tu SecurityFilterChain.
     @PostMapping
-    public ResponseEntity<DatosDetallePaciente> registrarPaciente(@RequestBody @Valid DatosRegistroPaciente datos, UriComponentsBuilder uriBuilder) {
+    public ResponseEntity<DatosDetallePaciente> registrarPaciente(
+            @RequestBody @Valid DatosRegistroPaciente datos, UriComponentsBuilder uriBuilder) {
         var detalle = pacienteService.registrar(datos);
         var uri = uriBuilder.path("/pacientes/{id}").buildAndExpand(detalle.id()).toUri();
         return ResponseEntity.created(uri).body(detalle);
@@ -37,7 +38,8 @@ public class PacienteController {
     // Alta por mostrador (staff): crea el paciente SIN cuenta web.
     @PostMapping("/registro-staff")
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'RECEPCIONISTA')")
-    public ResponseEntity<DatosDetallePaciente> registrarPacientePorStaff(@RequestBody @Valid DatosRegistroPacientePorStaff datos, UriComponentsBuilder uriBuilder) {
+    public ResponseEntity<DatosDetallePaciente> registrarPacientePorStaff(
+            @RequestBody @Valid DatosRegistroPacientePorStaff datos, UriComponentsBuilder uriBuilder) {
         var detalle = pacienteService.registrarPorStaff(datos);
         var uri = uriBuilder.path("/pacientes/{id}").buildAndExpand(detalle.id()).toUri();
         return ResponseEntity.created(uri).body(detalle);
@@ -82,7 +84,8 @@ public class PacienteController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'RECEPCIONISTA')")
-    public ResponseEntity<Page<DatosListaPaciente>> listarPacientes(@PageableDefault(size = 10, sort = {"nombre"}) Pageable paginacion) {
+    public ResponseEntity<Page<DatosListaPaciente>> listarPacientes(
+            @PageableDefault(size = 10, sort = {"nombre"}) Pageable paginacion) {
         return ResponseEntity.ok(pacienteService.listar(paginacion));
     }
 
@@ -94,13 +97,15 @@ public class PacienteController {
 
     @PutMapping
     @PreAuthorize("hasRole('PACIENTE')")
-    public ResponseEntity<DatosDetallePaciente> actualizarPaciente(@RequestBody @Valid DatosActualizarPaciente datos, @AuthenticationPrincipal Usuario usuarioLogueado) {
+    public ResponseEntity<DatosDetallePaciente> actualizarPaciente(
+            @RequestBody @Valid DatosActualizarPaciente datos, @AuthenticationPrincipal Usuario usuarioLogueado) {
         return ResponseEntity.ok(pacienteService.actualizar(datos, usuarioLogueado));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'PACIENTE')")
-    public ResponseEntity<Void> eliminarPaciente(@PathVariable Long id, @AuthenticationPrincipal Usuario usuarioLogueado) {
+    public ResponseEntity<Void> eliminarPaciente(
+            @PathVariable Long id, @AuthenticationPrincipal Usuario usuarioLogueado) {
         pacienteService.eliminar(id, usuarioLogueado);
         return ResponseEntity.noContent().build();
     }
