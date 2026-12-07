@@ -8,7 +8,8 @@ const axiosClient = axios.create({
     headers: {
         'Content-Type': 'application/json',
     },
-    // withCredentials: true, // ✅ Actívalo si el backend usa cookies HttpOnly
+    // Sin cookies (withCredentials): el token viaja en la cabecera Authorization, que pone el interceptor de abajo.
+    // Por qué no va en una cookie HttpOnly: docs/adr/0010 (CAL-06).
 });
 
 // Interceptor de request: añade el JWT a cada petición

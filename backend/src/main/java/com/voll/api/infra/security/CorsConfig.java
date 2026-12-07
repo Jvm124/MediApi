@@ -21,7 +21,7 @@ public class CorsConfig {
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         // Sin cookies (allowCredentials) ni cabeceras expuestas: el frontend manda el token en la cabecera
-        // Authorization y lo recibe en el cuerpo del login. Si CAL-06 lo pasara a una cookie, harían falta.
+        // Authorization y lo recibe en el cuerpo del login. Con el token en una cookie harían falta (docs/adr/0010).
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

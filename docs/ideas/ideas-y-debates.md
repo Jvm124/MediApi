@@ -23,11 +23,12 @@ Aquí queda lo que conversamos y evaluamos. Cuando una idea se vuelve decisión,
 - **Conclusión:** el stack de MediApi (Spring Boot + React + TypeScript) va alineado. Falta lo de alrededor: pruebas, Docker, CI y seguridad.
 - **Pendiente:** validarlo con ofertas reales (LinkedIn, Computrabajo, Get on Board).
 
-### Por debatir — ¿Token en `sessionStorage` o en cookie `HttpOnly`?
+### 2026-12-06 — ¿Token en `sessionStorage` o en cookie `HttpOnly`?
 
 - **Hoy:** el JWT se guarda en `sessionStorage` y se envía en la cabecera `Authorization`. Es simple y se borra al cerrar la pestaña, pero si hubiera un XSS, un script podría leerlo.
 - **Alternativa:** que el backend lo envíe en una cookie `HttpOnly` + `Secure` + `SameSite`. JavaScript no puede leerla, pero obliga a manejar CSRF y a configurar CORS con credenciales.
-- **A decidir** antes de desplegar. Relacionado: CAL-06 en la [revisión inicial](../revisiones/0001-revision-inicial.md).
+- **Conclusión:** se queda en `sessionStorage`. La cookie no impide que un XSS haga peticiones con la sesión mientras la página está abierta, da mucho trabajo y obliga a que el frontend y el backend estén en el mismo sitio. La defensa fuerte contra el XSS es la cabecera `Content-Security-Policy`, que queda en los pendientes, y el lint prohíbe `dangerouslySetInnerHTML`. Se vuelve a mirar si al desplegar el frontend y el backend quedan en el mismo sitio.
+- **Resultado:** [ADR 0010](../adr/0010-el-token-sigue-en-sessionstorage.md). Era CAL-06 en la [revisión inicial](../revisiones/0001-revision-inicial.md).
 
 ### Por debatir — ¿Un captcha de verdad en el login?
 
@@ -79,7 +80,7 @@ Los hallazgos que se vieron al armar el monorepo se confirmaron y ampliaron en l
 - [x] Subir la rama `chore/monorepo`, abrir el PR hacia `main` y fusionarlo (PR #6, con merge commit).
 - [ ] Archivar `Jvm124/Healthcare` en GitHub con un enlace a MediApi.
 - [x] Revisar errores, mejoras y seguridad del backend y del frontend: [revisión inicial](../revisiones/0001-revision-inicial.md).
-- [ ] Corregir los hallazgos por fases (plan en la revisión). Las fases 1 a 3 están hechas, y de la fase 4 queda CAL-06.
+- [x] Corregir los hallazgos por fases (plan en la revisión). Las cuatro fases están hechas: la última corrección fue CAL-06.
 - [x] Pruebas del backend: JUnit 5 y Mockito, y Testcontainers para las que usan MySQL.
 - [ ] Pruebas del frontend con Vitest y Testing Library. Mientras tanto, los cambios grandes del frontend se comprueban en un Chrome sin ventana, con el backend simulado en una página de prueba fuera del proyecto.
 - [ ] `docker-compose.yml` en la raíz (MySQL + backend + frontend).
@@ -87,4 +88,4 @@ Los hallazgos que se vieron al armar el monorepo se confirmaron y ampliaron en l
 - [ ] Filtrar el CI por carpeta, para no probar el backend cuando solo cambia el frontend, y al revés. No sirve filtrar todo el workflow con `paths`: si no se ejecuta, sus checks quedan pendientes y GitHub no deja fusionar el PR. Habría que filtrar dentro del workflow, por ejemplo con un `if` en cada job: un job que se salta cuenta como aprobado.
 - [x] Instalar GitHub CLI (`gh`) para trabajar los PRs desde la terminal.
 - [ ] Escribir los términos y condiciones, y una política de privacidad, antes de usar la app con pacientes reales: la app guarda datos personales y de salud, que en Perú protege la Ley 29733 de Protección de Datos Personales. Hoy `/terms` solo avisa que se están preparando, y el registro pide aceptarlos (CAL-05 en la [revisión inicial](../revisiones/0001-revision-inicial.md)).
-- [ ] Al desplegar, que el servidor que entregue el frontend envíe las cabeceras de seguridad, como `X-Content-Type-Options: nosniff` y `Content-Security-Policy` con `frame-ancestors` contra el clickjacking. En `index.html` no sirven: las metas que había se quitaron con CAL-05.
+- [ ] Al desplegar, que el servidor que entregue el frontend envíe las cabeceras de seguridad: `Content-Security-Policy`, con `script-src 'self'` contra el XSS ([ADR 0010](../adr/0010-el-token-sigue-en-sessionstorage.md)) y `frame-ancestors` contra el clickjacking, y `X-Content-Type-Options: nosniff`. Tienen que ser cabeceras: `frame-ancestors` y `X-Content-Type-Options` no sirven como metas en `index.html`, y las que había se quitaron con CAL-05.
