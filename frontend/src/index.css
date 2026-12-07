@@ -1,6 +1,16 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+/* Los colores y la letra de MediApi. Antes estaban en tailwind.config.js: Tailwind 4 los lee de aquí y con ellos crea
+   clases como bg-primary o text-primary-dark. */
+@theme {
+  --color-primary: #1e88ff;
+  --color-primary-dark: #0066cc;
+  --color-primary-light: #4da3ff;
+
+  --color-secondary: #2ba9b4;
+
+  --font-sans: Inter, system-ui, sans-serif;
+}
 
 @layer base {
   html {
@@ -12,11 +22,45 @@
   }
 }
 
-@layer components {
-  .btn-primary {
-    @apply bg-primary text-white px-6 py-2 rounded-md font-medium hover:bg-primary-dark transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+/* Lo que Tailwind 3 hacía por su cuenta y Tailwind 4 ya no. Con estas reglas, las pantallas se ven como antes (ver el
+   ADR 0013). */
+@layer base {
+  /* Un borde sin color era gris claro (gray-200). En Tailwind 4 toma el color del texto. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
   }
-  .input-field {
-    @apply w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition;
+
+  /* El texto de ejemplo de un campo (placeholder) era gris (gray-400). En Tailwind 4 es el color del texto, más
+     claro. */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
   }
+
+  /* Al pasar el mouse por un botón se veía la mano. En Tailwind 4 se ve la flecha, como en el navegador sin estilos. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Las ventanas <dialog> salían en el centro. Tailwind 4 les quita el margen, y quedaban arriba a la izquierda. */
+  dialog {
+    margin: auto;
+  }
+}
+
+/* Clases propias: btn-primary (el botón «Ingresar» del menú) e input-field (los campos de los formularios). En
+   Tailwind 4 se declaran con @utility; antes iban dentro de @layer components. */
+@utility btn-primary {
+  @apply bg-primary text-white px-6 py-2 rounded-md font-medium transition-colors duration-200;
+  @apply hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+@utility input-field {
+  @apply w-full px-4 py-2 border border-gray-300 rounded-md transition;
+  @apply focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent;
 }

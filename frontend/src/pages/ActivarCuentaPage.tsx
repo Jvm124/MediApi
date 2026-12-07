@@ -36,8 +36,8 @@ const CuentaActiva = ({ correo, errorAlEntrar }: CuentaYaActiva) => {
         <>
             <h2 className={TITULO}>Tu cuenta web está activa</h2>
             <p className={TEXTO}>Para entrar, usa este correo y la contraseña que acabas de elegir:</p>
-            {/* break-words corta el correo solo si no cabe en una línea entera. */}
-            <p className="mt-4 rounded-xl bg-gray-50 px-4 py-3 text-center font-medium break-words">{correo}</p>
+            {/* wrap-break-word corta el correo solo si no cabe en una línea entera. */}
+            <p className="mt-4 rounded-xl bg-gray-50 px-4 py-3 text-center font-medium wrap-break-word">{correo}</p>
             {errorAlEntrar && (
                 <p className="text-red-500 text-sm text-center mt-4" role="alert">
                     No se pudo iniciar tu sesión. {errorAlEntrar}

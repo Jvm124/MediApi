@@ -29,9 +29,6 @@ updates:
       # El proyecto usa Node.js 24: sus tipos se quedan en la 24 (sí llegan menores y parches).
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      # Tailwind 4 necesita una migración aparte (ver el seguimiento de la revisión).
-      - dependency-name: "tailwindcss"
-        update-types: ["version-update:semver-major"]
       # typescript-eslint (lo usa el lint) solo admite TypeScript hasta la 6.0, y la 7 hace
       # fallar a Dependabot. Subir de versión mayor queda para una migración aparte.
       - dependency-name: "typescript"

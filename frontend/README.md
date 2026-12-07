@@ -7,7 +7,7 @@ Aun no esta terminado
 - React 19
 - TypeScript
 - Vite
-- TailwindCSS
+- Tailwind CSS 4 (pide Safari 16.4, Chrome 111 o Firefox 128, o más nuevos: ver el [ADR 0013](../docs/adr/0013-tailwind-4.md))
 - React Router
 - React Hook Form + Zod
 - Axios

@@ -80,14 +80,14 @@ const DashboardLayout = ({ title, navItems, children }: Props) => {
             )}
 
             <div className="lg:pl-60">
-                <header className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-gray-200 px-4 md:px-8 py-3 flex items-center justify-between">
+                <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-sm border-b border-gray-200 px-4 md:px-8 py-3 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <button onClick={() => setOpen(true)} className="lg:hidden text-gray-600" aria-label="Abrir menú">
                             <Menu size={24} />
                         </button>
                         <h1 className="text-lg font-bold">{title}</h1>
                     </div>
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-primary-light text-white flex items-center justify-center text-sm font-bold">
+                    <div className="w-9 h-9 rounded-full bg-linear-to-br from-primary to-primary-light text-white flex items-center justify-center text-sm font-bold">
                         {iniciales}
                     </div>
                 </header>

@@ -27,7 +27,7 @@ const NewsCarousel = ({ items }: Props) => {
 
             <div className="flex gap-4 justify-center overflow-hidden">
                 {items.slice(index, index + itemsPerView).map((item) => (
-                    <div key={item.id} className="bg-white rounded-md overflow-hidden shadow w-1/3 min-w-0">
+                    <div key={item.id} className="bg-white rounded-md overflow-hidden shadow-sm w-1/3 min-w-0">
                         <img src={item.imagen} alt={item.titulo} className="w-full h-48 object-cover" />
                         <div className="p-3">
                             <p className="text-sm font-semibold">{item.titulo}</p>
@@ -49,7 +49,7 @@ const NewsCarousel = ({ items }: Props) => {
                 {Array.from({ length: maxIndex + 1 }).map((_, i) => (
                     <span
                         key={i}
-                        className={`h-1 w-8 rounded ${i === index ? 'bg-white' : 'bg-white/40'}`}
+                        className={`h-1 w-8 rounded-sm ${i === index ? 'bg-white' : 'bg-white/40'}`}
                     />
                 ))}
             </div>
