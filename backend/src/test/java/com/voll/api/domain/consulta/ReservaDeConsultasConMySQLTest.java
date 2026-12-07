@@ -243,8 +243,9 @@ class ReservaDeConsultasConMySQLTest {
     }
 
     private Paciente registrarPaciente(int numero) {
-        var paciente = new Paciente(new DatosRegistroPaciente("Paciente " + numero, "paciente" + numero + "@ejemplo.com",
-                "98765432" + numero, "2000000" + numero, direccion(), "Clave-de-prueba-1"));
+        var paciente = new Paciente(new DatosRegistroPaciente("Paciente " + numero,
+                "paciente" + numero + "@ejemplo.com", "98765432" + numero, "2000000" + numero, direccion(),
+                "Clave-de-prueba-1"));
         em.persist(paciente);
         return paciente;
     }

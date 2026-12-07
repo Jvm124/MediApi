@@ -44,13 +44,14 @@ public class InicializadorDeAdmin implements ApplicationRunner {
             return;
         }
         if (estaVacio(correo) || estaVacio(contrasenia)) {
-            log.warn("No hay ningún usuario ADMINISTRADOR. Define ADMIN_EMAIL y ADMIN_PASSWORD para crear el admin inicial.");
+            log.warn("No hay ningún usuario ADMINISTRADOR. "
+                    + "Define ADMIN_EMAIL y ADMIN_PASSWORD para crear el admin inicial.");
             return;
         }
         validarContrasenia(contrasenia);
         if (usuarioRepository.existsByCorreo(correo)) {
-            throw new IllegalStateException(
-                    "ADMIN_EMAIL (" + correo + ") ya pertenece a otro usuario. Usa otro correo para el admin inicial.");
+            throw new IllegalStateException("ADMIN_EMAIL (" + correo + ") ya pertenece a otro usuario. "
+                    + "Usa otro correo para el admin inicial.");
         }
 
         usuarioRepository.save(new Usuario(correo, passwordEncoder.encode(contrasenia), Rol.ADMINISTRADOR));

@@ -33,7 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @WebMvcTest(controllers = SeguridadDelTokenTest.ControladorDePrueba.class,
         properties = "api.security.token.secret=" + SeguridadDelTokenTest.SECRETO)
-@Import({SecurityConfigurations.class, CorsConfig.class, TokenService.class, SeguridadDelTokenTest.ControladorDePrueba.class})
+@Import({SecurityConfigurations.class, CorsConfig.class, TokenService.class,
+        SeguridadDelTokenTest.ControladorDePrueba.class})
 class SeguridadDelTokenTest {
 
     static final String SECRETO = "secreto-solo-para-pruebas";
