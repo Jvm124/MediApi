@@ -30,6 +30,7 @@ Aquí queda registrado qué decidimos, qué falló y cómo se arregló, y qué i
 - [0008 — El paciente de mostrador activa su cuenta web con un código de recepción](adr/0008-codigo-de-recepcion-para-la-cuenta-web.md)
 - [0009 — Perfiles `dev` y `prod`, con `dev` por defecto](adr/0009-perfiles-dev-y-prod.md)
 - [0010 — El token de la sesión sigue en `sessionStorage`](adr/0010-el-token-sigue-en-sessionstorage.md)
+- [0011 — Las consultas futuras de quien se suspende o se da de baja se cancelan solas](adr/0011-las-consultas-de-quien-se-da-de-baja-se-cancelan.md)
 
 ### Problemas resueltos
 

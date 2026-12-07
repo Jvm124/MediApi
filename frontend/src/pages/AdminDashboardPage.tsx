@@ -124,11 +124,14 @@ const AdminDashboardPage = () => {
     };
 
     // Suspender a un médico o a un paciente también desactiva su ficha, así que no se le pueden reservar consultas
-    // (BUG-05, docs/adr/0006). Los administradores y las recepcionistas no tienen ficha.
+    // (BUG-05, docs/adr/0006), y cancela sus consultas futuras (docs/adr/0011). Los administradores y las
+    // recepcionistas no tienen ficha.
+    const tieneFicha = (u: UsuarioLista) => u.rol === 'MEDICO' || u.rol === 'PACIENTE';
+
     const suspender = (u: UsuarioLista) => {
-        const tieneFicha = u.rol === 'MEDICO' || u.rol === 'PACIENTE';
-        const aviso = tieneFicha
-            ? 'Hasta reactivarlo, no podrá iniciar sesión ni se le podrán reservar consultas.'
+        const aviso = tieneFicha(u)
+            ? 'Hasta reactivarlo, no podrá iniciar sesión ni se le podrán reservar consultas. '
+              + 'Sus consultas futuras se cancelan, y no vuelven al reactivarlo.'
             : 'No podrá iniciar sesión hasta reactivarlo.';
         if (!window.confirm(`¿Suspender a ${u.correo}? ${aviso}`)) return;
         ejecutar(() => usuariosApi.suspender(u.id), 'No se pudo suspender el usuario');
@@ -138,7 +141,8 @@ const AdminDashboardPage = () => {
         ejecutar(() => usuariosApi.reactivar(u.id), 'No se pudo reactivar el usuario');
 
     const darDeBaja = (u: UsuarioLista) => {
-        if (!window.confirm(`¿Dar de baja a ${u.correo}? Se puede reincorporar más adelante.`)) return;
+        const aviso = tieneFicha(u) ? ' Sus consultas futuras se cancelan.' : '';
+        if (!window.confirm(`¿Dar de baja a ${u.correo}? Se puede reincorporar más adelante.${aviso}`)) return;
         ejecutar(() => usuariosApi.darDeBaja(u.id), 'No se pudo dar de baja el usuario');
     };
 

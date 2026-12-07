@@ -1,6 +1,7 @@
 package com.voll.api.domain.paciente;
 
 import com.voll.api.domain.ValidacionException;
+import com.voll.api.domain.consulta.CancelacionPorBaja;
 import com.voll.api.domain.usuario.EstadoUsuario;
 import com.voll.api.domain.usuario.Rol;
 import com.voll.api.domain.usuario.Usuario;
@@ -28,6 +29,7 @@ public class PacienteService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock reloj;
+    private final CancelacionPorBaja cancelacionPorBaja;
 
     // 1) Auto-registro web: crea Paciente + Usuario (cuenta de acceso).
     @Transactional
@@ -144,6 +146,8 @@ public class PacienteService {
         }
         var paciente = buscarActivo(id);
         paciente.desactivar();
+        // Sus consultas futuras se cancelan solas (docs/adr/0011).
+        cancelacionPorBaja.dePaciente(id);
 
         // Si el paciente tiene cuenta, se da de baja junto con la ficha (BUG-05); si ya estaba de baja, no se toca.
         // Se usa la cuenta que devuelve el repositorio: la de la sesión la cargó el filtro de seguridad, fuera de

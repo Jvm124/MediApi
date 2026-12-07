@@ -37,11 +37,12 @@ Aquí queda lo que conversamos y evaluamos. Cuando una idea se vuelve decisión,
 - **Requisito:** el backend tiene que verificar cada token con el servicio del captcha, usando una clave secreta. Sin esa verificación no protege nada (SEC-04 en la [revisión inicial](../revisiones/0001-revision-inicial.md)).
 - **A decidir** antes de desplegar.
 
-### Por debatir — ¿Qué pasa con las consultas programadas de quien se suspende o se da de baja?
+### 2026-12-06 — ¿Qué pasa con las consultas programadas de quien se suspende o se da de baja?
 
 - **Hoy:** desde BUG-05, suspender o dar de baja a un médico o a un paciente desactiva su ficha, así que no recibe reservas nuevas ([ADR 0006](../adr/0006-la-ficha-sigue-a-la-cuenta.md)). Pero sus consultas ya programadas siguen ahí, y un médico suspendido no puede entrar a atenderlas. Desde BUG-04, `GET /consultas/paciente/{id}` también devuelve las de un paciente dado de baja, aunque el panel de recepción solo muestra a los pacientes activos.
 - **Opciones:** cancelarlas solas, con un motivo como `MEDICO_CANCELO` o `PACIENTE_DESISTIO`; mostrárselas al administrador para que las reasigne o las cancele; o dejarlas como están.
-- **A decidir** antes de usar la app con pacientes reales.
+- **Conclusión:** se cancelan solas, con su motivo, solo las que todavía no llegan, y no vuelven al reactivar la cuenta.
+- **Resultado:** [ADR 0011](../adr/0011-las-consultas-de-quien-se-da-de-baja-se-cancelan.md).
 
 ### Por debatir — ¿Cómo vuelve un paciente de mostrador dado de baja?
 
