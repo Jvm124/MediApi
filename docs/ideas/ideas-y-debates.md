@@ -82,7 +82,7 @@ Los hallazgos que se vieron al armar el monorepo se confirmaron y ampliaron en l
 ## Pendientes
 
 - [x] Subir la rama `chore/monorepo`, abrir el PR hacia `main` y fusionarlo (PR #6, con merge commit).
-- [ ] Archivar `Jvm124/Healthcare` en GitHub con un enlace a MediApi.
+- [x] Archivar `Jvm124/Healthcare` en GitHub con un enlace a MediApi: su README avisa que el frontend sigue en MediApi, en `frontend/`, y el repositorio quedó archivado, solo para leer. Si hiciera falta, se desarchiva desde su página de *Settings*.
 - [x] Revisar errores, mejoras y seguridad del backend y del frontend: [revisión inicial](../revisiones/0001-revision-inicial.md).
 - [x] Corregir los hallazgos por fases (plan en la revisión). Las cuatro fases están hechas: la última corrección fue CAL-06.
 - [x] Pruebas del backend: JUnit 5 y Mockito, y Testcontainers para las que usan MySQL.
