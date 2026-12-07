@@ -67,6 +67,11 @@ public class Paciente {
         }
     }
 
+    // Recepción corrige el correo de un paciente que todavía no tiene cuenta web (docs/adr/0012).
+    public void corregirEmail(String email) {
+        this.email = email;
+    }
+
     // Con la ficha activa, el paciente aparece en las listas y se le puede reservar. Si tiene cuenta, la ficha la
     // sigue: solo está activa si la cuenta está ACTIVA (BUG-05). Por eso la cambia Usuario.
     public void activar() {

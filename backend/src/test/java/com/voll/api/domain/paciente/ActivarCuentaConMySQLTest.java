@@ -37,7 +37,8 @@ import static org.assertj.core.api.Assertions.tuple;
 /**
  * Prueba contra un MySQL real el código con el que un paciente de mostrador activa su cuenta web (BUG-11): que se
  * guarda como huella, y que con él el paciente crea su cuenta y entra con su correo y su contraseña. También que la
- * lista de recepción dice quién ya tiene cuenta web.
+ * lista de recepción dice quién ya tiene cuenta web, y que recepción corrige el correo de quien todavía no la tiene
+ * (docs/adr/0012).
  * Testcontainers arranca MySQL en Docker, Flyway aplica las migraciones (también la V10, que agrega las columnas del
  * código) y al terminar se descarta, así que tu base vollmed_api no se toca.
  */
@@ -52,6 +53,8 @@ class ActivarCuentaConMySQLTest {
     private static final String DNI = "20000001";
     private static final String CORREO = "luis@ejemplo.com";
     private static final String CONTRASENIA = "Clave-de-prueba-1";
+    // El correo de Luis bien escrito, si recepción tiene que corregirlo (docs/adr/0012).
+    private static final String CORREO_CORREGIDO = "luis.perez@ejemplo.com";
 
     @TestConfiguration(proxyBeanMethods = false)
     // PacienteService pide CancelacionPorBaja, que cancela las consultas de quien se da de baja (docs/adr/0011).
@@ -180,6 +183,41 @@ class ActivarCuentaConMySQLTest {
         assertThat(pacienteService.listar(PageRequest.of(0, 10)).getContent())
                 .extracting(DatosListaPaciente::id, DatosListaPaciente::tieneCuentaWeb)
                 .containsExactlyInAnyOrder(tuple(deMostrador, true), tuple(deLaWeb, true));
+    }
+
+    @Test
+    @DisplayName("Si recepción corrige el correo antes de que active su cuenta, la cuenta usa el correo corregido")
+    void laCuentaUsaElCorreoCorregido() {
+        var id = pacienteService.registrarPorStaff(altaPorMostrador()).id();
+        var codigo = pacienteService.generarCodigoDeActivacion(id).codigo();
+        pacienteService.corregirCorreo(id, new DatosCorregirCorreo(CORREO_CORREGIDO));
+        guardarYOlvidar();
+
+        assertThat(activar(codigo).correo()).isEqualTo(CORREO_CORREGIDO);
+        guardarYOlvidar();
+
+        assertThat(usuarioRepository.findByPacienteId(id).orElseThrow().getCorreo()).isEqualTo(CORREO_CORREGIDO);
+        // Ya tiene cuenta: desde ahora, su correo no se cambia desde recepción.
+        assertThatThrownBy(() -> pacienteService.corregirCorreo(id, new DatosCorregirCorreo(CORREO)))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Este paciente ya tiene cuenta web: su correo no se cambia desde recepción");
+    }
+
+    @Test
+    @DisplayName("No se corrige al correo de otro paciente, pero el suyo se puede reescribir")
+    void noSeCorrigeAlCorreoDeOtroPaciente() {
+        var id = pacienteService.registrarPorStaff(altaPorMostrador()).id();
+        pacienteService.registrar(registroWeb());
+        guardarYOlvidar();
+
+        assertThatThrownBy(() -> pacienteService.corregirCorreo(id, new DatosCorregirCorreo("carmen@ejemplo.com")))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Ya existe un paciente con ese email");
+        // Su propio correo, aunque cambie una mayúscula, no choca con su propia ficha.
+        pacienteService.corregirCorreo(id, new DatosCorregirCorreo("Luis@ejemplo.com"));
+        guardarYOlvidar();
+
+        assertThat(pacienteRepository.findById(id).orElseThrow().getEmail()).isEqualTo("Luis@ejemplo.com");
     }
 
     // Luis activa su cuenta con ese código, como lo haría desde la página de activación.
