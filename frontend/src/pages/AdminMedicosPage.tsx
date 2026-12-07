@@ -106,7 +106,8 @@ const AdminMedicosPage = () => {
 
     // Si la baja falla, el aviso sale encima de la lista y la lista se queda.
     const eliminar = async (m: MedicoLista) => {
-        if (!window.confirm(`¿Dar de baja a ${m.nombre}?`)) return;
+        // Sus consultas futuras se cancelan solas (docs/adr/0011).
+        if (!window.confirm(`¿Dar de baja a ${m.nombre}? Sus consultas futuras se cancelan.`)) return;
         setListError('');
         try {
             await medicosApi.eliminar(m.id);
