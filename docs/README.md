@@ -33,6 +33,7 @@ Aquí queda registrado qué decidimos, qué falló y cómo se arregló, y qué i
 - [0011 — Las consultas futuras de quien se suspende o se da de baja se cancelan solas](adr/0011-las-consultas-de-quien-se-da-de-baja-se-cancelan.md)
 - [0012 — Recepción corrige el correo de un paciente que todavía no tiene cuenta web](adr/0012-recepcion-corrige-el-correo-sin-cuenta-web.md)
 - [0013 — Tailwind CSS 4, y los navegadores que admite la app](adr/0013-tailwind-4.md)
+- [0014 — MediApi entero con Docker, detrás de nginx](adr/0014-docker-compose-con-nginx.md)
 
 ### Problemas resueltos
 
