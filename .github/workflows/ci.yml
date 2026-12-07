@@ -1,4 +1,5 @@
-# Prueba el backend y el frontend en cada PR y en cada push a main.
+# Prueba el backend y el frontend en cada PR y en cada push a main. Solo prueba la parte que cambió: si un PR solo
+# toca el frontend, el backend no se prueba, y al revés.
 name: CI
 
 on:
@@ -16,8 +17,54 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Mira qué carpetas cambiaron. No se filtra todo el workflow con «paths»: si no se ejecutara, los dos checks que
+  # exige el ruleset de main se quedarían pendientes y GitHub no dejaría fusionar el PR. En cambio, un job que se
+  # salta por su «if» cuenta como aprobado.
+  cambios:
+    name: Qué cambió
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.revisar.outputs.backend }}
+      frontend: ${{ steps.revisar.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # Toda la historia, para poder comparar con el commit anterior.
+          fetch-depth: 0
+      - id: revisar
+        env:
+          EVENTO: ${{ github.event_name }}
+          ANTES: ${{ github.event.before }}
+        run: |
+          # En un PR, el checkout es la mezcla del PR con main, y su primer padre (HEAD^1) es main: la diferencia
+          # entre los dos es lo que cambia el PR. En un push a main, la diferencia con el commit de antes del push.
+          if [ "$EVENTO" = "pull_request" ]; then
+            cambiados=$(git diff --name-only HEAD^1 HEAD)
+          elif git cat-file -e "${ANTES}^{commit}" 2>/dev/null; then
+            cambiados=$(git diff --name-only "$ANTES" HEAD)
+          else
+            echo "Sin un commit con qué comparar: se prueba todo."
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Archivos cambiados:"
+          echo "$cambiados"
+          # Si cambia algún workflow, se prueba todo.
+          backend=false
+          frontend=false
+          if grep -q '^\.github/workflows/' <<< "$cambiados"; then backend=true; frontend=true; fi
+          if grep -q '^backend/' <<< "$cambiados"; then backend=true; fi
+          if grep -q '^frontend/' <<< "$cambiados"; then frontend=true; fi
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+
   backend:
     name: Backend (pruebas)
+    needs: cambios
+    # Se salta solo si «Qué cambió» dice que el backend no cambió. Si ese job fallara, el backend se prueba igual.
+    if: ${{ !cancelled() && needs.cambios.outputs.backend != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -37,6 +84,9 @@ jobs:
     # Hace el lint, las pruebas y el build, pero se sigue llamando «Frontend (build)»: el ruleset de main exige este
     # check por su nombre, y con otro los PR se quedarían esperándolo.
     name: Frontend (build)
+    needs: cambios
+    # Como en el backend: se salta solo si el frontend no cambió.
+    if: ${{ !cancelled() && needs.cambios.outputs.frontend != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
