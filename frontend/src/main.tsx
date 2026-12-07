@@ -1,3 +1,5 @@
+// Va primero: configura Zod antes de que se cree cualquier esquema (ver el archivo).
+import './utils/zodSinEval';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
