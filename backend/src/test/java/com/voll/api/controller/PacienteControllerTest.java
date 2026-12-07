@@ -44,12 +44,14 @@ import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -64,7 +66,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * frontend desde BUG-07, y que solo recepción y los administradores generan el código con el que un paciente de
  * mostrador activa su cuenta web (POST /pacientes/{id}/codigo-activacion, BUG-11). El paciente la activa sin
  * iniciar sesión (POST /pacientes/activar-cuenta), y sus códigos equivocados cuentan en el límite de intentos del
- * login (LimiteDeIntentosDeLogin, SEC-04), que aquí también es el real.
+ * login (LimiteDeIntentosDeLogin, SEC-04), que aquí también es el real. Y que solo recepción y los administradores
+ * corrigen el correo de un paciente (PUT /pacientes/{id}/correo, docs/adr/0012).
  */
 @WebMvcTest(controllers = PacienteController.class,
         properties = "api.security.token.secret=secreto-solo-para-pruebas")
@@ -201,6 +204,47 @@ class PacienteControllerTest {
         verifyNoInteractions(pacienteService);
     }
 
+    // ----- Corregir el correo de un paciente sin cuenta web (docs/adr/0012) -----
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"RECEPCIONISTA", "ADMINISTRADOR"})
+    @DisplayName("Recepción y los administradores corrigen el correo de un paciente: responde 200 con la ficha")
+    void recepcionCorrigeElCorreo(Rol rol) throws Exception {
+        when(pacienteService.corregirCorreo(eq(5L), any())).thenReturn(new DatosDetallePaciente(
+                5L, "Paciente De Prueba", CORREO_PACIENTE, "987654321", DNI, null));
+
+        corregirCorreo(tokenDe(rol), CORREO_PACIENTE)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(CORREO_PACIENTE));
+
+        verify(pacienteService).corregirCorreo(eq(5L), argThat(datos -> CORREO_PACIENTE.equals(datos.email())));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"PACIENTE", "MEDICO"})
+    @DisplayName("Un paciente o un médico no corrigen el correo de una ficha: responde 403")
+    void otrosRolesNoCorrigenCorreos(Rol rol) throws Exception {
+        corregirCorreo(tokenDe(rol), CORREO_PACIENTE)
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(pacienteService);
+    }
+
+    // Como en el alta por mostrador: sin correo, en blanco o sin la forma de un correo, la petición se frena en la
+    // validación, y PacienteService ni se entera.
+    @ParameterizedTest(name = "email = [{0}]")
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "sin-arroba"})
+    @DisplayName("Sin un correo válido no se corrige nada: responde 400 con el error en email")
+    void sinCorreoValidoNoSeCorrige(String email) throws Exception {
+        corregirCorreo(tokenDe(Rol.RECEPCIONISTA), email)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores").isNotEmpty())
+                .andExpect(jsonPath("$.errores[*].campo", everyItem(is("email"))));
+
+        verifyNoInteractions(pacienteService);
+    }
+
     // ----- Activar la cuenta web con el código (BUG-11) -----
     // Ninguna de estas peticiones lleva token: el paciente todavía no tiene cuenta.
 
@@ -286,6 +330,17 @@ class PacienteControllerTest {
                   }
                 }
                 """.formatted(correo);
+    }
+
+    // PUT /pacientes/5/correo con ese token y ese correo (null va como null en el JSON).
+    private ResultActions corregirCorreo(String token, String email) throws Exception {
+        var correo = email == null ? "null" : "\"" + email + "\"";
+        return mvc.perform(put("/pacientes/5/correo")
+                .header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": %s}
+                        """.formatted(correo)));
     }
 
     // Cinco intentos con un código equivocado y ese DNI. El servicio simulado rechaza todos los códigos.

@@ -123,6 +123,27 @@ public class PacienteService {
         return new DatosCuentaActivada(paciente.getEmail());
     }
 
+    // 5) Recepción corrige el correo de un paciente de mostrador que todavía no tiene cuenta web (docs/adr/0012).
+    // Si ya la tiene, ese correo es el de su cuenta, con el que entra, y no se cambia desde aquí. Un código que ya
+    // tenga sigue sirviendo: al activar su cuenta, la cuenta usa el correo que tenga la ficha en ese momento.
+    @Transactional
+    public DatosDetallePaciente corregirCorreo(Long id, DatosCorregirCorreo datos) {
+        var paciente = buscarActivo(id);
+        if (usuarioRepository.existsByPacienteId(id)) {
+            throw new ValidacionException("Este paciente ya tiene cuenta web: su correo no se cambia desde recepción");
+        }
+        if (pacienteRepository.existsByEmailAndIdNot(datos.email(), id)) {
+            throw new ValidacionException("Ya existe un paciente con ese email");
+        }
+        // Su cuenta usará este correo, y no puede haber dos cuentas con el mismo correo.
+        if (usuarioRepository.existsByCorreo(datos.email())) {
+            throw new ValidacionException("Ese correo ya lo usa otra cuenta");
+        }
+
+        paciente.corregirEmail(datos.email());
+        return new DatosDetallePaciente(paciente);
+    }
+
     // La lista de recepción. Cada paciente dice si ya tiene cuenta web, para no ofrecerle el código de activación a
     // quien ya puede entrar. Las cuentas de toda la página se buscan en una sola consulta.
     public Page<DatosListaPaciente> listar(Pageable paginacion) {

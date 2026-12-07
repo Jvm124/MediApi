@@ -72,6 +72,14 @@ public class PacienteController {
         }
     }
 
+    // Recepción corrige el correo de un paciente de mostrador, si todavía no tiene cuenta web (docs/adr/0012).
+    @PutMapping("/{id}/correo")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'RECEPCIONISTA')")
+    public ResponseEntity<DatosDetallePaciente> corregirCorreo(@PathVariable Long id,
+                                                               @RequestBody @Valid DatosCorregirCorreo datos) {
+        return ResponseEntity.ok(pacienteService.corregirCorreo(id, datos));
+    }
+
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'RECEPCIONISTA')")
     public ResponseEntity<Page<DatosListaPaciente>> listarPacientes(@PageableDefault(size = 10, sort = {"nombre"}) Pageable paginacion) {

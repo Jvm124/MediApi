@@ -47,6 +47,8 @@ import static org.mockito.Mockito.when;
  *     la activación con ese código (activarCuenta) y los mensajes del registro web cuando el DNI o el correo ya
  *     tienen ficha. Todo el camino, contra un MySQL de verdad, lo prueba ActivarCuentaConMySQLTest.</li>
  *     <li>La lista de recepción (listar), que dice qué pacientes ya tienen cuenta web.</li>
+ *     <li>La corrección del correo de un paciente que todavía no tiene cuenta web (corregirCorreo,
+ *     docs/adr/0012).</li>
  * </ul>
  */
 @ExtendWith(MockitoExtension.class)
@@ -54,6 +56,7 @@ class PacienteServiceTest {
 
     private static final Long ID_PACIENTE = 2L;
     private static final String CORREO_PACIENTE = "paciente@ejemplo.com";
+    private static final String CORREO_CORREGIDO = "luis.perez@ejemplo.com";
     private static final String DNI = "20000001";
     private static final String CODIGO = "K7MX3QPA";
     private static final String CONTRASENIA = "Clave-de-prueba-1";
@@ -392,6 +395,62 @@ class PacienteServiceTest {
 
         assertThat(pacienteService.listar(pagina)).isEmpty();
         verifyNoInteractions(usuarioRepository);
+    }
+
+    @Test
+    @DisplayName("Recepción corrige el correo de un paciente que todavía no tiene cuenta web")
+    void corrigeElCorreoDeUnPacienteSinCuenta() {
+        var paciente = paciente();
+        when(pacienteRepository.findById(ID_PACIENTE)).thenReturn(Optional.of(paciente));
+
+        var detalle = corregirCorreo();
+
+        assertThat(paciente.getEmail()).isEqualTo(CORREO_CORREGIDO);
+        assertThat(detalle.email()).isEqualTo(CORREO_CORREGIDO);
+    }
+
+    @Test
+    @DisplayName("El correo de un paciente con cuenta web no se cambia desde recepción")
+    void noCorrigeElCorreoDeUnPacienteConCuenta() {
+        var paciente = paciente();
+        when(pacienteRepository.findById(ID_PACIENTE)).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.existsByPacienteId(ID_PACIENTE)).thenReturn(true);
+
+        assertThatThrownBy(() -> corregirCorreo())
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Este paciente ya tiene cuenta web: su correo no se cambia desde recepción");
+        assertThat(paciente.getEmail()).isEqualTo(CORREO_PACIENTE);
+    }
+
+    @Test
+    @DisplayName("No se corrige a un correo que ya tiene otro paciente")
+    void noCorrigeAlCorreoDeOtroPaciente() {
+        var paciente = paciente();
+        when(pacienteRepository.findById(ID_PACIENTE)).thenReturn(Optional.of(paciente));
+        when(pacienteRepository.existsByEmailAndIdNot(CORREO_CORREGIDO, ID_PACIENTE)).thenReturn(true);
+
+        assertThatThrownBy(() -> corregirCorreo())
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Ya existe un paciente con ese email");
+        assertThat(paciente.getEmail()).isEqualTo(CORREO_PACIENTE);
+    }
+
+    @Test
+    @DisplayName("No se corrige a un correo que ya usa otra cuenta: la del paciente lo usará al activarse")
+    void noCorrigeAlCorreoDeOtraCuenta() {
+        var paciente = paciente();
+        when(pacienteRepository.findById(ID_PACIENTE)).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.existsByCorreo(CORREO_CORREGIDO)).thenReturn(true);
+
+        assertThatThrownBy(() -> corregirCorreo())
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Ese correo ya lo usa otra cuenta");
+        assertThat(paciente.getEmail()).isEqualTo(CORREO_PACIENTE);
+    }
+
+    // Recepción corrige el correo de la ficha de las pruebas.
+    private DatosDetallePaciente corregirCorreo() {
+        return pacienteService.corregirCorreo(ID_PACIENTE, new DatosCorregirCorreo(CORREO_CORREGIDO));
     }
 
     // Una ficha activa, con su correo y sin código de activación.

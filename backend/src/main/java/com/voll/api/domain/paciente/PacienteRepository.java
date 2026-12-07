@@ -20,4 +20,7 @@ public interface PacienteRepository extends JpaRepository<Paciente, Long> {
     Optional<Paciente> findByDocumento(String documento);
 
     boolean existsByEmail(String email);
+
+    // Si otro paciente, no este, ya usa ese correo.
+    boolean existsByEmailAndIdNot(String email, Long id);
 }

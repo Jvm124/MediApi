@@ -10,6 +10,7 @@ import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import Paginacion from '@/components/ui/Paginacion';
 import CodigoWebDialog from '@/components/dashboard/CodigoWebDialog';
+import CorregirCorreoDialog from '@/components/dashboard/CorregirCorreoDialog';
 import { pacientesApi } from '@/api/pacientesApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { altaMostradorSchema, type AltaMostradorFormData } from '@/schemas/altaMostradorSchema';
@@ -52,6 +53,24 @@ const AccionesDelPaciente = ({ paciente, onCodigoWeb }: { paciente: PacienteList
     </div>
 );
 
+// El correo del paciente. Si todavía no tiene cuenta web, recepción lo puede corregir (docs/adr/0012). Si ya la
+// tiene, es el correo con el que entra, y no se cambia desde aquí.
+const CorreoDelPaciente = ({ paciente, onCorregir }: { paciente: PacienteLista; onCorregir: () => void }) => (
+    <>
+        <span className="break-all">{paciente.email}</span>
+        {!paciente.tieneCuentaWeb && (
+            <button
+                type="button"
+                onClick={onCorregir}
+                className={`ml-2 ${ACCION}`}
+                aria-label={`Corregir el correo de ${paciente.nombre}`}
+            >
+                Corregir
+            </button>
+        )}
+    </>
+);
+
 // Panel de recepción (BUG-04): la lista de pacientes y el alta por mostrador. Desde BUG-11, también el código web
 // con el que un paciente de mostrador activa su cuenta web.
 const RecepcionPage = () => {
@@ -62,7 +81,9 @@ const RecepcionPage = () => {
     // El último paciente dado de alta en el mostrador, para ofrecerle su código web.
     const [registrado, setRegistrado] = useState<PacienteDetalle | null>(null);
     // El paciente cuyo código web se está generando o mostrando.
-    const [pacienteDelCodigo, setPacienteDelCodigo] = useState<{ id: number; nombre: string } | null>(null);
+    const [pacienteDelCodigo, setPacienteDelCodigo] = useState<PacienteLista | PacienteDetalle | null>(null);
+    // El paciente sin cuenta web cuyo correo se está corrigiendo (docs/adr/0012).
+    const [pacienteDelCorreo, setPacienteDelCorreo] = useState<PacienteLista | null>(null);
 
     const {
         register,
@@ -96,6 +117,13 @@ const RecepcionPage = () => {
     const irAPagina = (pagina: number) => {
         setCargando(true);
         cargar(pagina);
+    };
+
+    // Con el correo corregido se vuelve a pedir la página que se estaba viendo. Si es el paciente que se acaba de dar
+    // de alta, su aviso se queda con la ficha nueva: así su código web muestra el correo corregido.
+    const alCorregirCorreo = (corregido: PacienteDetalle) => {
+        setRegistrado((actual) => (actual?.id === corregido.id ? corregido : actual));
+        irAPagina(pacientes?.number ?? 0);
     };
 
     const onSubmit = async (data: AltaMostradorFormData) => {
@@ -152,7 +180,12 @@ const RecepcionPage = () => {
                                 {pacientes.content.map((p) => (
                                     <tr key={p.id} className="border-b border-gray-100 last:border-0">
                                         <td className="py-3 pr-4">{p.nombre}</td>
-                                        <td className="py-3 pr-4 break-all">{p.email}</td>
+                                        <td className="py-3 pr-4">
+                                            <CorreoDelPaciente
+                                                paciente={p}
+                                                onCorregir={() => setPacienteDelCorreo(p)}
+                                            />
+                                        </td>
                                         <td className="py-3 pr-4">{p.telefono}</td>
                                         <td className="py-3 text-right">
                                             <AccionesDelPaciente
@@ -169,7 +202,12 @@ const RecepcionPage = () => {
                                 {pacientes.content.map((p) => (
                                     <div key={p.id} className="border border-gray-200 rounded-xl p-4">
                                         <p className="font-semibold">{p.nombre}</p>
-                                        <p className="text-sm text-gray-500 break-all">{p.email}</p>
+                                        <p className="text-sm text-gray-500">
+                                            <CorreoDelPaciente
+                                                paciente={p}
+                                                onCorregir={() => setPacienteDelCorreo(p)}
+                                            />
+                                        </p>
                                         <p className="text-sm text-gray-500">{p.telefono}</p>
                                         <div className="mt-2">
                                             <AccionesDelPaciente
@@ -295,6 +333,13 @@ const RecepcionPage = () => {
             {/* Una sola ventana para la lista y para el alta, así que va fuera de las dos tarjetas. */}
             {pacienteDelCodigo && (
                 <CodigoWebDialog paciente={pacienteDelCodigo} onCerrar={() => setPacienteDelCodigo(null)} />
+            )}
+            {pacienteDelCorreo && (
+                <CorregirCorreoDialog
+                    paciente={pacienteDelCorreo}
+                    onCorregido={alCorregirCorreo}
+                    onCerrar={() => setPacienteDelCorreo(null)}
+                />
             )}
         </DashboardLayout>
     );
