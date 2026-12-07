@@ -1,3 +1,5 @@
+/// <reference types="vitest/config" />
+// La línea de arriba le dice a TypeScript que esta configuración también tiene la parte de Vitest (test, abajo).
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -13,5 +15,11 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+  },
+  // Las pruebas del frontend (npm test), con Vitest. jsdom imita un navegador dentro de Node, y src/test/setup.ts
+  // prepara cada archivo de pruebas.
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
   },
 });
