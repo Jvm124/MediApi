@@ -70,6 +70,12 @@ Aquí queda lo que conversamos y evaluamos. Cuando una idea se vuelve decisión,
 - **Idea:** en un servidor, que Flyway use un usuario con esos permisos (`spring.flyway.user` y `spring.flyway.password`) y la aplicación otro que solo lea y escriba datos. Así, quien lograra abusar de la aplicación no podría borrar tablas.
 - **A decidir** antes de desplegar.
 
+### Por debatir — ¿El médico cancela desde su agenda?
+
+- **Hoy:** el backend deja al médico cancelar sus consultas, con «El médico canceló» como motivo, pero su agenda no tiene el botón ([ADR 0016](../adr/0016-el-paciente-cancela-desde-su-panel.md)). Si lo tuviera, la cita desaparecería de la lista del paciente sin ningún aviso, porque esa lista solo muestra las citas programadas y MediApi no envía correos. Por eso, el médico le pide a recepción que cancele, y recepción llama al paciente.
+- **Opciones:** que el paciente vea también sus citas canceladas, con quién las canceló, lo que serviría también para las que cancela recepción; avisarle por correo, con un servicio de envío; o dejarlo como está.
+- **A decidir** antes de darle el botón al médico.
+
 ## Hallazgos
 
 Los hallazgos que se vieron al armar el monorepo se confirmaron y ampliaron en la [revisión inicial](../revisiones/0001-revision-inicial.md) (ver SEC-06, BUG-08, BUG-09, CAL-02 y CAL-05). El seguimiento se hace ahí.

@@ -6,6 +6,7 @@ import AppointmentCard from '@/components/dashboard/AppointmentCard';
 import Card from '@/components/ui/Card';
 import Spinner from '@/components/ui/Spinner';
 import { appointmentsApi } from '@/api/appointmentsApi';
+import { useHoraActual } from '@/hooks/useHoraActual';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { formatFecha } from '@/utils/formatFecha';
 import type { Appointment } from '@/types/appointment.types';
@@ -31,6 +32,9 @@ const DashboardPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [query, setQuery] = useState('');
+    const [aviso, setAviso] = useState('');
+    // Cada tarjeta mira esta hora para saber si todavía se puede cancelar su cita.
+    const ahora = useHoraActual();
 
     useEffect(() => {
         appointmentsApi
@@ -47,6 +51,14 @@ const DashboardPage = () => {
         const texto = textoDeLaCita(cita);
         return palabras.every((palabra) => texto.includes(palabra));
     });
+
+    // La cancelada ya no está programada: sale de la lista, como saldría al volver a pedirla.
+    const alCancelar = (cita: Appointment) => {
+        const { fecha, hora } = formatFecha(cita.fecha);
+        // Sin punto final: la hora ya termina con el de «a. m.» o «p. m.».
+        setAviso(`Se canceló tu cita del ${fecha} a las ${hora}`);
+        setAppointments((actuales) => actuales.filter((c) => c.id !== cita.id));
+    };
 
     if (loading) {
         return (
@@ -73,7 +85,13 @@ const DashboardPage = () => {
                 </div>
 
                 <section>
-                    <h2 className="text-lg font-semibold mb-3">Citas programadas</h2>
+                    <h2 id="citas-programadas" className="text-lg font-semibold mb-3">
+                        Citas programadas
+                    </h2>
+
+                    {/* Con role="status", el lector de pantalla lee el aviso cuando aparece. La caja está siempre,
+                        aunque vacía: si naciera junto con el aviso, algunos lectores no lo leerían. */}
+                    <div role="status">{aviso && <p className="text-green-700 text-sm mb-3">{aviso}</p>}</div>
 
                     {error ? (
                         <p className="text-red-500 text-sm">{error}</p>
@@ -82,11 +100,13 @@ const DashboardPage = () => {
                     ) : visibles.length === 0 ? (
                         <p className="text-gray-500 text-sm">Ninguna cita coincide con tu búsqueda.</p>
                     ) : (
-                        <div className="space-y-3">
+                        <ul aria-labelledby="citas-programadas" className="space-y-3">
                             {visibles.map((a) => (
-                                <AppointmentCard key={a.id} appointment={a} />
+                                <li key={a.id}>
+                                    <AppointmentCard appointment={a} ahora={ahora} onCancelada={alCancelar} />
+                                </li>
                             ))}
-                        </div>
+                        </ul>
                     )}
                 </section>
 
