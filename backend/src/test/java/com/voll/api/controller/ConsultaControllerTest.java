@@ -27,6 +27,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -38,9 +39,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Prueba lo que usa el panel de recepción para ver y cancelar las consultas de un paciente (paso 3 de BUG-04 de
  * docs/revisiones/0001-revision-inicial.md): quién puede pedir GET /consultas/paciente/{id}, y que recepción
- * cancela con POST /consultas/{id}/cancelar y el motivo en el cuerpo. Usa la seguridad real (SecurityConfigurations,
- * SecurityFilter, TokenService y los @PreAuthorize del controlador); solo se simulan la base de datos
- * (UsuarioRepository) y ReservaDeConsultas.
+ * cancela con POST /consultas/{id}/cancelar y el motivo en el cuerpo. También que el paciente cancela desde su panel
+ * sin motivo. Usa la seguridad real (SecurityConfigurations, SecurityFilter, TokenService y los @PreAuthorize del
+ * controlador); solo se simulan la base de datos (UsuarioRepository) y ReservaDeConsultas.
  */
 @WebMvcTest(controllers = ConsultaController.class,
         properties = "api.security.token.secret=secreto-solo-para-pruebas")
@@ -100,12 +101,24 @@ class ConsultaControllerTest {
     }
 
     @Test
-    @DisplayName("Sin motivo no se cancela: responde 400 y no llega a ReservaDeConsultas")
-    void sinMotivoNoSeCancela() throws Exception {
+    @DisplayName("El paciente cancela con el cuerpo vacío: el motivo lo pone ReservaDeConsultas")
+    void elPacienteCancelaSinMotivo() throws Exception {
+        mvc.perform(post("/consultas/10/cancelar")
+                        .header("Authorization", tokenDe(Rol.PACIENTE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isNoContent());
+
+        verify(reserva).cancelar(eq(10L), isNull(), argThat(usuario -> usuario.getRol() == Rol.PACIENTE));
+    }
+
+    @Test
+    @DisplayName("Un motivo que no existe responde 400 y no llega a ReservaDeConsultas")
+    void unMotivoQueNoExisteNoSeCancela() throws Exception {
         mvc.perform(post("/consultas/10/cancelar")
                         .header("Authorization", tokenDe(Rol.RECEPCIONISTA))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
+                        .content("{\"motivo\": \"SE_OLVIDO\"}"))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(reserva);

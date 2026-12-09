@@ -146,7 +146,8 @@ public class ReservaDeConsultas {
     }
 
     @Transactional
-    public void cancelar(Long idConsulta, MotivoCancelamiento motivo, Usuario usuarioLogueado) {
+    public void cancelar(Long idConsulta, MotivoCancelamiento motivoElegido, Usuario usuarioLogueado) {
+        var motivo = motivoDeLaCancelacion(motivoElegido, usuarioLogueado);
         var consulta = consultaRepository.findById(idConsulta)
                 .orElseThrow(() -> new ValidacionException("No existe una consulta con el id informado"));
 
@@ -154,6 +155,22 @@ public class ReservaDeConsultas {
 
         validadorCancelamiento.forEach(v -> v.validar(consulta));
         consulta.cancelar(motivo);
+    }
+
+    // El paciente y el médico no eligen el motivo: si cancela el paciente, es «El paciente desistió», y si cancela el
+    // médico, «El médico canceló», como en CancelacionPorBaja. Así nadie cancela a nombre de otro. Recepción y el
+    // administrador cancelan a pedido de alguien, así que eligen el motivo.
+    private MotivoCancelamiento motivoDeLaCancelacion(MotivoCancelamiento motivoElegido, Usuario usuario) {
+        return switch (usuario.getRol()) {
+            case PACIENTE -> MotivoCancelamiento.PACIENTE_DESISTIO;
+            case MEDICO -> MotivoCancelamiento.MEDICO_CANCELO;
+            case ADMINISTRADOR, RECEPCIONISTA -> {
+                if (motivoElegido == null) {
+                    throw new ValidacionException("Elige el motivo de la cancelación");
+                }
+                yield motivoElegido;
+            }
+        };
     }
 
     private void verificarPermisoDeCancelacion(Consulta consulta, Usuario usuario) {

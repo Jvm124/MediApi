@@ -15,6 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -227,16 +229,39 @@ class ReservaDeConsultasTest {
     // ----- Cancelar -----
 
     @Test
-    @DisplayName("Un paciente cancela su propia consulta")
+    @DisplayName("Un paciente cancela su propia consulta sin elegir el motivo: queda «El paciente desistió»")
     void unPacienteCancelaSuConsulta() {
         var consulta = consultaProgramada(medico(1L), paciente(2L));
         when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
 
-        reserva.cancelar(10L, MotivoCancelamiento.PACIENTE_DESISTIO, usuarioPaciente(paciente(2L)));
+        reserva.cancelar(10L, null, usuarioPaciente(paciente(2L)));
 
         assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.CANCELADA);
         assertThat(consulta.getMotivo()).isEqualTo(MotivoCancelamiento.PACIENTE_DESISTIO);
         verify(validadorDeCancelacion).validar(consulta);
+    }
+
+    @Test
+    @DisplayName("Si el paciente envía otro motivo, no se usa: queda «El paciente desistió»")
+    void elPacienteNoEligeElMotivo() {
+        var consulta = consultaProgramada(medico(1L), paciente(2L));
+        when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
+
+        reserva.cancelar(10L, MotivoCancelamiento.MEDICO_CANCELO, usuarioPaciente(paciente(2L)));
+
+        assertThat(consulta.getMotivo()).isEqualTo(MotivoCancelamiento.PACIENTE_DESISTIO);
+    }
+
+    @Test
+    @DisplayName("Un médico cancela su propia consulta, y el motivo es «El médico canceló», aunque envíe otro")
+    void unMedicoCancelaSuConsulta() {
+        var consulta = consultaProgramada(medico(1L), paciente(2L));
+        when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
+
+        reserva.cancelar(10L, MotivoCancelamiento.PACIENTE_DESISTIO, usuarioMedico(medico(1L)));
+
+        assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.CANCELADA);
+        assertThat(consulta.getMotivo()).isEqualTo(MotivoCancelamiento.MEDICO_CANCELO);
     }
 
     @Test
@@ -267,7 +292,7 @@ class ReservaDeConsultasTest {
     }
 
     @Test
-    @DisplayName("La recepción puede cancelar cualquier consulta")
+    @DisplayName("La recepción puede cancelar cualquier consulta, con el motivo que elige")
     void laRecepcionCancelaCualquierConsulta() {
         var consulta = consultaProgramada(medico(1L), paciente(2L));
         when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
@@ -275,6 +300,19 @@ class ReservaDeConsultasTest {
         reserva.cancelar(10L, MotivoCancelamiento.OTROS, recepcionista());
 
         assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.CANCELADA);
+        assertThat(consulta.getMotivo()).isEqualTo(MotivoCancelamiento.OTROS);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"RECEPCIONISTA", "ADMINISTRADOR"})
+    @DisplayName("Recepción y el administrador no cancelan sin elegir el motivo")
+    void sinMotivoRecepcionYElAdministradorNoCancelan(Rol rol) {
+        var usuario = new Usuario("personal@ejemplo.com", "sin-uso", rol);
+
+        assertThatThrownBy(() -> reserva.cancelar(10L, null, usuario))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Elige el motivo de la cancelación");
+        verifyNoInteractions(consultaRepository, validadorDeCancelacion);
     }
 
     @Test

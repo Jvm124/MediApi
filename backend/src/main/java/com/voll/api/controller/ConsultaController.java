@@ -61,8 +61,9 @@ public class ConsultaController {
         return ResponseEntity.ok(reserva.atender(id, usuarioLogueado));
     }
 
-    // Cancela con un motivo, y la consulta queda CANCELADA: no se borra. Por eso es un POST, como atender, y no un
+    // Cancela, y la consulta queda CANCELADA con su motivo: no se borra. Por eso es un POST, como atender, y no un
     // DELETE, que además tendría que llevar el motivo en el cuerpo, algo que algunos proxies descartan (CAL-02).
+    // El motivo lo eligen recepción y el administrador; al paciente y al médico se lo pone ReservaDeConsultas.
     @PostMapping("/{id}/cancelar")
     @PreAuthorize("hasAnyRole('PACIENTE', 'MEDICO', 'RECEPCIONISTA', 'ADMINISTRADOR')")
     public ResponseEntity<Void> cancelar(
