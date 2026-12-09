@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router-dom';
 import PublicLayout from '@/components/layout/PublicLayout';
 import Input from '@/components/ui/Input';
+import PasswordInput from '@/components/ui/PasswordInput';
 import Button from '@/components/ui/Button';
 import { authApi } from '@/api/authApi';
 import { useAuth } from '@/hooks/useAuth';
@@ -129,15 +130,13 @@ const ActivarCuentaPage = () => {
                     {...register('codigo')}
                     error={errors.codigo?.message}
                 />
-                <Input
-                    type="password"
+                <PasswordInput
                     placeholder="Contraseña"
                     autoComplete="new-password"
                     {...register('contrasenia')}
                     error={errors.contrasenia?.message}
                 />
-                <Input
-                    type="password"
+                <PasswordInput
                     placeholder="Repetir contraseña"
                     autoComplete="new-password"
                     {...register('repetirContrasenia')}

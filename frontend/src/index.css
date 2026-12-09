@@ -53,6 +53,13 @@
   }
 }
 
+@layer base {
+  /* Edge pone su propio ojo en los campos de contraseña. PasswordInput ya trae uno: así no salen dos. */
+  input::-ms-reveal {
+    display: none;
+  }
+}
+
 /* Clases propias: btn-primary (el botón «Ingresar» del menú) e input-field (los campos de los formularios). En
    Tailwind 4 se declaran con @utility; antes iban dentro de @layer components. */
 @utility btn-primary {

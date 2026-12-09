@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
 import PublicLayout from '@/components/layout/PublicLayout';
 import Input from '@/components/ui/Input';
+import PasswordInput from '@/components/ui/PasswordInput';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
 import { registerSchema, type RegisterFormData } from '@/schemas/registerSchema';
@@ -52,8 +53,18 @@ const RegisterPage = () => {
                         <Input placeholder="DNI" maxLength={8} {...register('dni')} error={errors.dni?.message} />
                         <Input placeholder="Teléfono" maxLength={9} {...register('telefono')} error={errors.telefono?.message} />
                         <Input type="email" placeholder="Correo electrónico" {...register('email')} error={errors.email?.message} />
-                        <Input type="password" placeholder="Contraseña" autoComplete="new-password" {...register('password')} error={errors.password?.message} />
-                        <Input type="password" placeholder="Repetir contraseña" autoComplete="new-password" {...register('confirmPassword')} error={errors.confirmPassword?.message} />
+                        <PasswordInput
+                            placeholder="Contraseña"
+                            autoComplete="new-password"
+                            {...register('password')}
+                            error={errors.password?.message}
+                        />
+                        <PasswordInput
+                            placeholder="Repetir contraseña"
+                            autoComplete="new-password"
+                            {...register('confirmPassword')}
+                            error={errors.confirmPassword?.message}
+                        />
                         <div className="md:col-span-2 border-t pt-4 mt-2">
                             <p className="font-semibold text-sm mb-2">Dirección</p>
                         </div>

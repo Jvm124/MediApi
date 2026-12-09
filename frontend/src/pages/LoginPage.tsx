@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
 import PublicLayout from '@/components/layout/PublicLayout';
 import Input from '@/components/ui/Input';
+import PasswordInput from '@/components/ui/PasswordInput';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
 import { loginSchema, type LoginFormData } from '@/schemas/loginSchema';
@@ -53,8 +54,7 @@ const LoginPage = () => {
                             {...register('correo')}
                             error={errors.correo?.message}
                         />
-                        <Input
-                            type="password"
+                        <PasswordInput
                             placeholder="Contraseña"
                             autoComplete="current-password"
                             {...register('contrasenia')}
