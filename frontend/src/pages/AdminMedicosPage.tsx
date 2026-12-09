@@ -5,6 +5,7 @@ import { Users, Stethoscope } from 'lucide-react';
 import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
+import PasswordInput from '@/components/ui/PasswordInput';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import Paginacion from '@/components/ui/Paginacion';
@@ -139,7 +140,11 @@ const AdminMedicosPage = () => {
                         </div>
 
                         <Input type="email" placeholder="Correo" {...register('email')} error={errors.email?.message} />
-                        <Input type="password" placeholder="Contraseña" {...register('contrasenia')} error={errors.contrasenia?.message} />
+                        <PasswordInput
+                            placeholder="Contraseña"
+                            {...register('contrasenia')}
+                            error={errors.contrasenia?.message}
+                        />
                         <Input placeholder="Teléfono" {...register('telefono')} error={errors.telefono?.message} />
                         <Input placeholder="Documento (DNI)" {...register('documento')} error={errors.documento?.message} />
 
