@@ -36,9 +36,11 @@ export const appointmentsApi = {
         return data;
     },
 
-    // Cancelar con su motivo: un POST, como atender, con el motivo en el cuerpo. El backend revisa quién puede
-    // cancelar cada consulta y que falten al menos 24 horas.
-    cancelar: async (id: number, motivo: MotivoCancelamiento): Promise<void> => {
+    // --- Recepción y paciente ---
+    // Cancelar: un POST, como atender. Recepción envía el motivo que eligió. El paciente no envía ninguno: el cuerpo
+    // va vacío ({}) y el backend le pone «El paciente desistió». El backend también revisa quién puede cancelar cada
+    // consulta y que falten al menos 24 horas.
+    cancelar: async (id: number, motivo?: MotivoCancelamiento): Promise<void> => {
         await axiosClient.post(`/consultas/${id}/cancelar`, { motivo });
     },
 };
