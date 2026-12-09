@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Menu, X, LogOut, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { ROL_TEXTO } from '@/utils/roles';
 
 export interface NavItem {
     label: string;
@@ -15,17 +16,26 @@ interface Props {
     children: ReactNode;
 }
 
+// El círculo de arriba a la derecha. shrink-0: no se aplasta si el texto de al lado es largo.
+const CIRCULO =
+    'w-9 h-9 shrink-0 rounded-full bg-linear-to-br from-primary to-primary-light text-white ' +
+    'flex items-center justify-center text-sm font-bold';
+
+// Las letras del círculo: las iniciales de las dos primeras palabras del nombre o, si la cuenta no tiene nombre,
+// la primera letra del correo.
+const inicialesDe = (nombre: string, correo: string) => {
+    const palabras = nombre.split(' ').filter(Boolean);
+    const letras = palabras.length > 0 ? palabras.slice(0, 2).map((p) => p[0]) : [correo.charAt(0)];
+    return letras.join('').toUpperCase();
+};
+
 const DashboardLayout = ({ title, navItems, children }: Props) => {
     const { user, logout } = useAuth();
     const [open, setOpen] = useState(false);
 
-    const iniciales =
-        user?.nombreCompleto
-            ?.split(' ')
-            .slice(0, 2)
-            .map((p) => p[0])
-            .join('')
-            .toUpperCase() ?? '';
+    // Quién entró. El administrador y recepción no tienen nombre, solo correo: el backend les manda el nombre vacío
+    // (DatosUsuarioActual), y entonces se muestra el correo.
+    const nombre = user?.nombreCompleto.trim() ?? '';
 
     const inner = (
         <div className="flex flex-col h-full">
@@ -87,9 +97,23 @@ const DashboardLayout = ({ title, navItems, children }: Props) => {
                         </button>
                         <h1 className="text-lg font-bold">{title}</h1>
                     </div>
-                    <div className="w-9 h-9 rounded-full bg-linear-to-br from-primary to-primary-light text-white flex items-center justify-center text-sm font-bold">
-                        {iniciales}
-                    </div>
+                    {user && (
+                        <div className="flex items-center gap-3">
+                            {/* En el celular no hay espacio para el texto y solo se ve el círculo. sr-only lo esconde
+                                a la vista, pero el lector de pantalla lo sigue leyendo. */}
+                            <div className="sr-only sm:not-sr-only text-right leading-tight">
+                                <p className="text-sm font-medium text-gray-900 max-w-56 truncate">
+                                    {nombre || user.correo}
+                                </p>
+                                <p className="text-xs text-gray-500">{ROL_TEXTO[user.rol]}</p>
+                            </div>
+                            {/* Solo un adorno, sin clic: «Cerrar sesión» está en el menú. aria-hidden, porque las
+                                letras no dicen nada que no diga el texto de al lado. */}
+                            <div aria-hidden="true" className={CIRCULO}>
+                                {inicialesDe(nombre, user.correo)}
+                            </div>
+                        </div>
+                    )}
                 </header>
 
                 <main className="p-4 md:p-8 max-w-5xl">{children}</main>

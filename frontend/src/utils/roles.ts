@@ -9,6 +9,14 @@ export const RUTA_POR_ROL: Record<Rol, string> = {
     RECEPCIONISTA: '/recepcion',
 };
 
+// El nombre de cada rol, para mostrarlo en pantalla.
+export const ROL_TEXTO: Record<Rol, string> = {
+    PACIENTE: 'Paciente',
+    MEDICO: 'Médico',
+    ADMINISTRADOR: 'Administrador',
+    RECEPCIONISTA: 'Recepcionista',
+};
+
 // El panel de quien entró. Si el backend manda un rol que este frontend todavía no conoce, la página 403, que al
 // menos avisa.
 export const panelDe = (rol: Rol): string => RUTA_POR_ROL[rol] ?? '/no-autorizado';
