@@ -2,14 +2,22 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { CalendarDays, CalendarPlus } from 'lucide-react';
 import { RESERVA_VACIA, ReservarFormInput, ReservarFormData, reservarSchema } from '@/schemas/reservarSchema';
 import { appointmentsApi } from '@/api/appointmentsApi';
 import { medicosApi, type MedicoSelect } from '@/api/medicosApi';
-import PublicLayout from '@/components/layout/PublicLayout';
+import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
 import DiaYHoraDeLaConsulta from '@/components/dashboard/DiaYHoraDeLaConsulta';
 import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
 import Spinner from '@/components/ui/Spinner';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+
+// El menú del paciente, el mismo que en DashboardPage.
+const nav: NavItem[] = [
+    { label: 'Mis citas', to: '/paciente', icon: CalendarDays },
+    { label: 'Reservar cita', to: '/reservar', icon: CalendarPlus },
+];
 
 const ReservarCitaPage = () => {
     const navigate = useNavigate();
@@ -58,13 +66,11 @@ const ReservarCitaPage = () => {
     const sinMedicos = !!medicosError || medicos.length === 0;
 
     return (
-        <PublicLayout showFooter={false}>
-            <div className="bg-primary min-h-[calc(100vh-64px)] flex items-center justify-center px-4 py-12">
-                <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-lg">
-                    <h2 className="text-center text-2xl font-bold mb-1">Reservar cita</h2>
-                    <p className="text-center text-gray-500 text-sm mb-6">
-                        Elige el médico y la fecha para tu consulta
-                    </p>
+        // Dentro del panel del paciente, con su menú, como la reserva de recepción.
+        <DashboardLayout title="Reservar cita" navItems={nav}>
+            <div className="max-w-lg">
+                <Card className="p-6 md:p-8">
+                    <p className="text-gray-500 text-sm mb-6">Elige el médico, el día y la hora de tu consulta.</p>
 
                     {/* Columna: tarjetas de médicos arriba, fecha debajo */}
                     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
@@ -131,9 +137,9 @@ const ReservarCitaPage = () => {
                             </Link>
                         </div>
                     </form>
-                </div>
+                </Card>
             </div>
-        </PublicLayout>
+        </DashboardLayout>
     );
 };
 

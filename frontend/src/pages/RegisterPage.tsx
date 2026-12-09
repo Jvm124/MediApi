@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import PublicLayout from '@/components/layout/PublicLayout';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
@@ -10,7 +10,6 @@ import { registerSchema, type RegisterFormData } from '@/schemas/registerSchema'
 import { getErrorMessage } from '@/utils/getErrorMessage';
 
 const RegisterPage = () => {
-    const navigate = useNavigate();
     const { register: registerUser } = useAuth();
     const [serverError, setServerError] = useState('');
 
@@ -24,8 +23,9 @@ const RegisterPage = () => {
         setServerError('');
         try {
             const { confirmPassword, acceptTerms, ...payload } = data;
+            // registerUser también inicia sesión, y con la sesión abierta SoloSinSesion (ver AppRoutes) lleva al
+            // panel del paciente: no hace falta navegar aquí.
             await registerUser(payload);
-            navigate('/paciente');   // ← antes '/dashboard' (que da 404)
         } catch (err) {
             setServerError(getErrorMessage(err, 'No se pudo crear la cuenta'));
         }

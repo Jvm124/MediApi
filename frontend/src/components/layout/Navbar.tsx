@@ -1,6 +1,10 @@
 import { Link, NavLink } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { panelDe } from '@/utils/roles';
 
 const Navbar = () => {
+    const { user, loading } = useAuth();
+
     const linkClass = ({ isActive }: { isActive: boolean }) =>
         `text-gray-700 hover:text-primary transition ${isActive ? 'text-primary font-semibold' : ''}`;
 
@@ -15,13 +19,22 @@ const Navbar = () => {
                     </div>
                 </Link>
 
+                {/* Con la ruta delante (/#about y no #about), estos enlaces también funcionan fuera de la portada:
+                    llevan a ella, y LandingPage baja hasta la sección. */}
                 <ul className="hidden md:flex items-center gap-8">
                     <li><NavLink to="/" end className={linkClass}>Inicio</NavLink></li>
-                    <li><a href="#about" className="text-gray-700 hover:text-primary">Sobre nosotros</a></li>
-                    <li><a href="#news" className="text-gray-700 hover:text-primary">Noticias</a></li>
+                    <li><Link to="/#about" className="text-gray-700 hover:text-primary">Sobre nosotros</Link></li>
+                    <li><Link to="/#news" className="text-gray-700 hover:text-primary">Noticias</Link></li>
                 </ul>
 
-                <Link to="/login" className="btn-primary">Ingresar</Link>
+                {loading ? (
+                    // Mientras se revisa el token guardado, no se sabe qué botón va: se guarda su lugar, sin mostrarlo.
+                    <span className="btn-primary invisible" aria-hidden="true">Ingresar</span>
+                ) : user ? (
+                    <Link to={panelDe(user.rol)} className="btn-primary">Mi panel</Link>
+                ) : (
+                    <Link to="/login" className="btn-primary">Ingresar</Link>
+                )}
             </nav>
         </header>
     );

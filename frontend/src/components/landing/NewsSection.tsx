@@ -10,8 +10,9 @@ const mockNews: NewsItem[] = [
 ];
 
 const NewsSection = () => {
+    // scroll-mt-16, como en AboutSection: la barra fija de arriba no tapa el título al llegar desde «Noticias».
     return (
-        <section id="news" className="py-16 bg-white">
+        <section id="news" className="py-16 bg-white scroll-mt-16">
             <div className="max-w-7xl mx-auto px-6">
                 <h2 className="text-2xl font-bold mb-8">Noticias</h2>
                 <NewsCarousel items={mockNews} />

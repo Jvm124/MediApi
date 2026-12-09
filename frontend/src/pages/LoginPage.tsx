@@ -1,26 +1,15 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import PublicLayout from '@/components/layout/PublicLayout';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
 import { loginSchema, type LoginFormData } from '@/schemas/loginSchema';
 import { getErrorMessage } from '@/utils/getErrorMessage';
-import type { Rol } from '@/types/usuario.types';
-
-// A qué ruta va cada rol después de iniciar sesión. Record<Rol, string> obliga a dar una ruta a cada rol:
-// si mañana se agrega uno en usuario.types.ts y falta aquí, el build falla (BUG-04).
-const RUTA_POR_ROL: Record<Rol, string> = {
-    PACIENTE: '/paciente',
-    MEDICO: '/medico',
-    ADMINISTRADOR: '/admin',
-    RECEPCIONISTA: '/recepcion',
-};
 
 const LoginPage = () => {
-    const navigate = useNavigate();
     const { login } = useAuth();
     const [serverError, setServerError] = useState('');
 
@@ -34,13 +23,9 @@ const LoginPage = () => {
         setServerError('');
 
         try {
-            // login ahora devuelve el usuario, así podemos leer su rol.
-            const usuario = await login(data);
-
-            // Redirigimos según el rol. Si el backend manda un rol que este frontend todavía no conoce, va a la
-            // página 403, que al menos avisa; antes volvía al login sin ningún mensaje.
-            const destino = RUTA_POR_ROL[usuario.rol] ?? '/no-autorizado';
-            navigate(destino);
+            // No hace falta navegar: en cuanto login guarda el usuario, SoloSinSesion (ver AppRoutes) lo lleva al
+            // panel de su rol, con la misma lista de rutas que la barra de arriba (utils/roles.ts).
+            await login(data);
         } catch (err) {
             setServerError(getErrorMessage(err, 'Credenciales inválidas'));
         }
