@@ -34,6 +34,8 @@ Aquí queda registrado qué decidimos, qué falló y cómo se arregló, y qué i
 - [0012 — Recepción corrige el correo de un paciente que todavía no tiene cuenta web](adr/0012-recepcion-corrige-el-correo-sin-cuenta-web.md)
 - [0013 — Tailwind CSS 4, y los navegadores que admite la app](adr/0013-tailwind-4.md)
 - [0014 — MediApi entero con Docker, detrás de nginx](adr/0014-docker-compose-con-nginx.md)
+- [0015 — Las consultas duran una hora, empiezan en punto y se reservan hasta 90 días antes](adr/0015-consultas-de-una-hora-y-agenda-de-90-dias.md)
+- [0016 — El paciente cancela desde su panel, y el motivo depende de quién cancela](adr/0016-el-paciente-cancela-desde-su-panel.md)
 
 ### Problemas resueltos
 
