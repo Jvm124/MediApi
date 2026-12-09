@@ -114,7 +114,7 @@ class ReservaDeConsultasConMySQLTest {
 
         assertThatThrownBy(() -> reservarCon(medico, registrarPaciente(2)))
                 .isInstanceOf(ValidacionException.class)
-                .hasMessage("Medico ya tiene otra consulta en esa misma fecha y hora");
+                .hasMessage("El médico ya tiene otra consulta en esa misma fecha y hora");
     }
 
     @Test

@@ -15,7 +15,7 @@ public class ValidadorMedicoConOtraConsultaEnElMismoHorario implements Validador
         var medicoTieneOtraConsultaEnElMismoHorario = consultaRepository.existsByMedicoIdAndFechaAndEstado(
                 datos.idMedico(), datos.fecha(), EstadoConsulta.PROGRAMADA);
         if (medicoTieneOtraConsultaEnElMismoHorario){
-            throw new ValidacionException("Medico ya tiene otra consulta en esa misma fecha y hora");
+            throw new ValidacionException("El médico ya tiene otra consulta en esa misma fecha y hora");
         }
     }
 }

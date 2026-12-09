@@ -4,8 +4,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Users } from 'lucide-react';
 import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
+import DiaYHoraDeLaConsulta from '@/components/dashboard/DiaYHoraDeLaConsulta';
 import Card from '@/components/ui/Card';
-import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import { pacientesApi } from '@/api/pacientesApi';
@@ -13,13 +13,15 @@ import { medicosApi, type MedicoSelect } from '@/api/medicosApi';
 import { appointmentsApi } from '@/api/appointmentsApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { formatFecha } from '@/utils/formatFecha';
-import { reservarSchema, type ReservarFormInput, type ReservarFormData } from '@/schemas/reservarSchema';
+import {
+    RESERVA_VACIA,
+    reservarSchema,
+    type ReservarFormInput,
+    type ReservarFormData,
+} from '@/schemas/reservarSchema';
 import type { PacienteDetalle } from '@/types/paciente.types';
 
 const nav: NavItem[] = [{ label: 'Pacientes', to: '/recepcion', icon: Users }];
-
-// Como en el alta por mostrador, reset() recibe el formulario vacío para que React vea el cambio.
-const FORMULARIO_VACIO: ReservarFormInput = { idMedico: '', fecha: '' };
 
 // Reservar una consulta para un paciente desde recepción (BUG-04). Las reglas son las de la reserva del
 // paciente (reservarSchema), y el backend las vuelve a revisar todas.
@@ -39,7 +41,7 @@ const RecepcionReservarPage = () => {
         formState: { errors, isSubmitting },
     } = useForm<ReservarFormInput, unknown, ReservarFormData>({
         resolver: zodResolver(reservarSchema),
-        defaultValues: FORMULARIO_VACIO,
+        defaultValues: RESERVA_VACIA,
     });
 
     // El paciente y los médicos se piden a la vez. El estado solo cambia en los callbacks.
@@ -66,7 +68,7 @@ const RecepcionReservarPage = () => {
             const { fecha, hora } = formatFecha(consulta.fecha);
             // Sin punto final: la hora ya termina con el de «a. m.» o «p. m.».
             setFormOk(`Consulta reservada con ${consulta.medicoNombre} el ${fecha} a las ${hora}`);
-            reset(FORMULARIO_VACIO);
+            reset(RESERVA_VACIA);
         } catch (err) {
             setFormError(getErrorMessage(err, 'No se pudo reservar la consulta'));
         }
@@ -127,12 +129,7 @@ const RecepcionReservarPage = () => {
                                     )}
                                 </div>
 
-                                <Input
-                                    type="datetime-local"
-                                    label="Fecha y hora"
-                                    {...register('fecha')}
-                                    error={errors.fecha?.message}
-                                />
+                                <DiaYHoraDeLaConsulta register={register} errors={errors} />
 
                                 {formError && (
                                     <p className="text-red-500 text-sm" role="alert">
