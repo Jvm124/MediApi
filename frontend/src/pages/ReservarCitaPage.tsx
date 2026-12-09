@@ -2,11 +2,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ReservarFormInput, ReservarFormData, reservarSchema } from '@/schemas/reservarSchema';
+import { RESERVA_VACIA, ReservarFormInput, ReservarFormData, reservarSchema } from '@/schemas/reservarSchema';
 import { appointmentsApi } from '@/api/appointmentsApi';
 import { medicosApi, type MedicoSelect } from '@/api/medicosApi';
 import PublicLayout from '@/components/layout/PublicLayout';
-import Input from '@/components/ui/Input';
+import DiaYHoraDeLaConsulta from '@/components/dashboard/DiaYHoraDeLaConsulta';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import { getErrorMessage } from '@/utils/getErrorMessage';
@@ -24,8 +24,11 @@ const ReservarCitaPage = () => {
         handleSubmit,
         control,
         formState: { errors, isSubmitting },
-        // <Entrada (string), Contexto, Salida (number)>
-    } = useForm<ReservarFormInput, unknown, ReservarFormData>({ resolver: zodResolver(reservarSchema) });
+        // <Entrada (los textos del formulario), Contexto, Salida (el id del médico como número y la fecha)>
+    } = useForm<ReservarFormInput, unknown, ReservarFormData>({
+        resolver: zodResolver(reservarSchema),
+        defaultValues: RESERVA_VACIA,
+    });
 
     // Cuál médico está marcado ahora mismo (string, tal como lo da el radio). Se lee con useWatch: el lint
     // avisa de que watch() de useForm no es compatible con el React Compiler (react-hooks/incompatible-library).
@@ -108,15 +111,8 @@ const ReservarCitaPage = () => {
                             )}
                         </div>
 
-                        {/* Fecha y hora */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Fecha y hora</label>
-                            <Input
-                                type="datetime-local"
-                                {...register('fecha')}
-                                error={errors.fecha?.message}
-                            />
-                        </div>
+                        {/* Día y hora, en dos campos (ADR 0015) */}
+                        <DiaYHoraDeLaConsulta register={register} errors={errors} />
 
                         {serverError && (
                             <p className="text-red-500 text-sm text-center" role="alert">{serverError}</p>

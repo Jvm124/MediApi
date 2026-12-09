@@ -21,7 +21,7 @@ public class ValidadorConsultaConAnticipacion implements ValidadorDeConsultas {
         var ahora = LocalDateTime.now(reloj);
         var diferenciaEnMinutos = Duration.between(ahora,fechaConsulta).toMinutes();
         if (diferenciaEnMinutos < 30) {
-            throw new ValidacionException("Horario seleccionado con menos de 30 minutos de anticipacion");
+            throw new ValidacionException("La consulta debe reservarse con al menos 30 minutos de anticipación");
         }
     }
 }

@@ -7,7 +7,8 @@ import org.springframework.stereotype.Component;
 import java.time.DayOfWeek;
 @Component
 public class ValidadorFueraHorarioConsultas implements ValidadorDeConsultas{
-    // el horario en que se puede reservar una cita medica es de 7 de la mañana a 6 de la tarde
+    // La clínica atiende de lunes a sábado, de 7:00 a 18:00. Cada consulta dura una hora y empieza en punto
+    // (ADR 0015 y ValidadorConsultaALaHoraEnPunto), así que la última empieza a las 17:00.
     public void validar(DatosReservaConsulta datos){
         var fechaConsulta = datos.fecha();
         var domingo = fechaConsulta.getDayOfWeek().equals(DayOfWeek.SUNDAY);
@@ -15,7 +16,8 @@ public class ValidadorFueraHorarioConsultas implements ValidadorDeConsultas{
         var horarioAntesDeCierreClinica = fechaConsulta.getHour()>= 18;
 
         if(domingo || horarioAntesDeAperturaClinica || horarioAntesDeCierreClinica){
-            throw  new ValidacionException("Horario seleccionado fuera del horario de atendimiento de la clinica");
+            throw new ValidacionException("La consulta queda fuera del horario de la clínica: de lunes a sábado, "
+                    + "la primera a las 7:00 y la última a las 17:00");
         }
     }
 }

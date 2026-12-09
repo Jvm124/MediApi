@@ -123,7 +123,7 @@ class ReservaDeConsultasTest {
     @DisplayName("Si un validador rechaza la reserva, no se guarda nada")
     void siUnValidadorLaRechazaNoSeGuarda() {
         when(medicoRepository.existsById(1L)).thenReturn(true);
-        doThrow(new ValidacionException("Horario seleccionado fuera del horario de atendimiento de la clinica"))
+        doThrow(new ValidacionException("La consulta queda fuera del horario de la clínica"))
                 .when(validador).validar(any());
 
         assertThatThrownBy(() -> reserva.reservar(
