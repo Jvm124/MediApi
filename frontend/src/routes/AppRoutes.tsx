@@ -10,6 +10,7 @@ import AdminDashboardPage from '@/pages/AdminDashboardPage';
 import UnauthorizedPage from '@/pages/UnauthorizedPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import ProtectedRoute from './ProtectedRoute';
+import SoloSinSesion from './SoloSinSesion';
 import ReservarCitaPage from '@/pages/ReservarCitaPage';
 import AdminMedicosPage from '@/pages/AdminMedicosPage';
 import MedicoPerfilPage from "@/pages/MedicoPerfilPage.tsx";
@@ -22,11 +23,17 @@ const AppRoutes = () => {
         <Routes>
             {/* Rutas públicas: cualquiera entra */}
             <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/activar-cuenta" element={<ActivarCuentaPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/no-autorizado" element={<UnauthorizedPage />} />
+            {/* Activar la cuenta inicia sesión y después muestra con qué correo se entra. Dentro de SoloSinSesion,
+                esa pantalla se saltaría: por eso va aparte. */}
+            <Route path="/activar-cuenta" element={<ActivarCuentaPage />} />
+
+            {/* Para entrar o registrarse: quien ya tiene sesión va a su panel */}
+            <Route element={<SoloSinSesion />}>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+            </Route>
 
             {/* Solo PACIENTE */}
             <Route element={<ProtectedRoute allowedRoles={['PACIENTE']} />}>

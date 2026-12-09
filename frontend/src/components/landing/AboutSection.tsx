@@ -1,6 +1,8 @@
 const AboutSection = () => {
+    // scroll-mt-16: al bajar hasta aquí desde «Sobre nosotros», la sección se detiene 64 px más abajo, lo que mide
+    // la barra fija de arriba, para que no tape el título.
     return (
-        <section id="about" className="py-16 bg-white">
+        <section id="about" className="py-16 bg-white scroll-mt-16">
             <div className="max-w-7xl mx-auto px-6">
                 <h2 className="text-2xl font-bold mb-8">Sobre Nosotros</h2>
                 <div className="grid md:grid-cols-2 gap-12 items-center">
