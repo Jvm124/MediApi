@@ -6,6 +6,7 @@ import com.voll.api.domain.paciente.DatosActivarCuenta;
 import com.voll.api.domain.paciente.DatosCodigoDeActivacion;
 import com.voll.api.domain.paciente.DatosCuentaActivada;
 import com.voll.api.domain.paciente.DatosDetallePaciente;
+import com.voll.api.domain.paciente.DatosListaPaciente;
 import com.voll.api.domain.paciente.PacienteService;
 import com.voll.api.domain.usuario.Rol;
 import com.voll.api.domain.usuario.Usuario;
@@ -28,6 +29,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
@@ -39,6 +41,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
@@ -63,8 +66,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * docs/revisiones/0001-revision-inicial.md. Usa la seguridad real (SecurityConfigurations, SecurityFilter,
  * TokenService y los @PreAuthorize del controlador); solo se simulan la base de datos (UsuarioRepository) y
  * PacienteService. También prueba que la lista de pacientes (GET /pacientes) entiende el orden que pide el
- * frontend desde BUG-07, y que solo recepción y los administradores generan el código con el que un paciente de
- * mostrador activa su cuenta web (POST /pacientes/{id}/codigo-activacion, BUG-11). El paciente la activa sin
+ * frontend desde BUG-07 y la búsqueda de recepción (?buscar=, docs/adr/0018), y que solo recepción y los
+ * administradores generan el código con el que un paciente de mostrador activa su cuenta web
+ * (POST /pacientes/{id}/codigo-activacion, BUG-11). El paciente la activa sin
  * iniciar sesión (POST /pacientes/activar-cuenta), y sus códigos equivocados cuentan en el límite de intentos del
  * login (LimiteDeIntentosDeLogin, SEC-04), que aquí también es el real. Y que solo recepción y los administradores
  * corrigen el correo de un paciente (PUT /pacientes/{id}/correo, docs/adr/0012). Por último, que /pacientes/me es
@@ -156,7 +160,7 @@ class PacienteControllerTest {
     @Test
     @DisplayName("sort=nombre,id llega al servicio como dos órdenes: por nombre y luego por id")
     void listaPorNombreYLuegoPorId() throws Exception {
-        when(pacienteService.listar(any())).thenReturn(Page.empty());
+        when(pacienteService.listar(any(), any())).thenReturn(Page.empty());
 
         mvc.perform(get("/pacientes")
                         .param("page", "1")
@@ -165,7 +169,39 @@ class PacienteControllerTest {
                         .header("Authorization", tokenDe(Rol.RECEPCIONISTA)))
                 .andExpect(status().isOk());
 
-        verify(pacienteService).listar(PageRequest.of(1, 10, Sort.by("nombre", "id")));
+        verify(pacienteService).listar(null, PageRequest.of(1, 10, Sort.by("nombre", "id")));
+    }
+
+    // La búsqueda de recepción (docs/adr/0018): el texto llega al servicio tal cual, con la página, y es el servicio
+    // el que decide si busca un DNI o un nombre. Cada paciente de la lista trae su DNI.
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"RECEPCIONISTA", "ADMINISTRADOR"})
+    @DisplayName("Recepción y los administradores buscan con ?buscar=: llega al servicio con la página")
+    void laBusquedaLlegaAlServicio(Rol rol) throws Exception {
+        when(pacienteService.listar(any(), any())).thenReturn(new PageImpl<>(List.of(
+                new DatosListaPaciente(5L, "Luis Pérez", DNI, CORREO_PACIENTE, "987654321", false))));
+
+        mvc.perform(get("/pacientes")
+                        .param("buscar", "pere")
+                        .param("sort", "nombre,id")
+                        .header("Authorization", tokenDe(rol)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].nombre").value("Luis Pérez"))
+                .andExpect(jsonPath("$.content[0].documento").value(DNI));
+
+        verify(pacienteService).listar("pere", PageRequest.of(0, 10, Sort.by("nombre", "id")));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"PACIENTE", "MEDICO"})
+    @DisplayName("Un paciente o un médico no ven la lista de pacientes ni buscan en ella: responde 403")
+    void otrosRolesNoBuscanPacientes(Rol rol) throws Exception {
+        mvc.perform(get("/pacientes")
+                        .param("buscar", "pere")
+                        .header("Authorization", tokenDe(rol)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(pacienteService);
     }
 
     // ----- El código para activar la cuenta web (BUG-11) -----
