@@ -1,5 +1,8 @@
 package com.voll.api.domain.consulta;
 
+import com.voll.api.domain.cancelacion.DatosCancelacionPedida;
+import com.voll.api.domain.cancelacion.SolicitudDeCancelacion;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -13,9 +16,11 @@ public record DatosDetalleConsultaMedico(
         Integer pacienteEdad,
         Long idMedico,
         LocalDateTime fecha,
-        EstadoConsulta estado
+        EstadoConsulta estado,
+        // El último pedido de cancelación del médico para esta consulta, o null si no pidió ninguno (docs/adr/0021).
+        DatosCancelacionPedida cancelacion
 ) {
-    public DatosDetalleConsultaMedico(Consulta consulta, LocalDate hoy) {
+    public DatosDetalleConsultaMedico(Consulta consulta, LocalDate hoy, SolicitudDeCancelacion ultimoPedido) {
         this(
                 consulta.getId(),
                 consulta.getPaciente().getId(),
@@ -23,7 +28,8 @@ public record DatosDetalleConsultaMedico(
                 consulta.getPaciente().edadEn(hoy),
                 consulta.getMedico().getId(),
                 consulta.getFecha(),
-                consulta.getEstado()
+                consulta.getEstado(),
+                ultimoPedido == null ? null : new DatosCancelacionPedida(ultimoPedido)
         );
     }
 }
