@@ -9,6 +9,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: vi.fn() }));
 // Los paneles piden datos al backend. Aquí basta con saber a cuál se llegó: cada uno se cambia por un texto.
 vi.mock('@/pages/MedicoDashboardPage', () => ({ default: () => 'Panel del médico' }));
 vi.mock('@/pages/DashboardPage', () => ({ default: () => 'Panel del paciente' }));
+vi.mock('@/pages/PacientePerfilPage', () => ({ default: () => 'Perfil del paciente' }));
 
 const MEDICO = cuenta('MEDICO', 'Martín Aguirre');
 
@@ -44,6 +45,21 @@ describe('AppRoutes', () => {
         render(app('/login'));
 
         expect(screen.queryByRole('button', { name: 'Acceder' })).not.toBeInTheDocument();
+    });
+
+    it('el paciente abre «Mi perfil» en /paciente/perfil', async () => {
+        vi.mocked(useAuth).mockReturnValue(sesion(cuenta('PACIENTE', 'Luis Paredes')));
+        render(app('/paciente/perfil'));
+
+        expect(await screen.findByText('Perfil del paciente')).toBeInTheDocument();
+    });
+
+    it('«Mi perfil» del paciente no es para otros roles: un médico llega a la página 403', async () => {
+        vi.mocked(useAuth).mockReturnValue(sesion(MEDICO));
+        render(app('/paciente/perfil'));
+
+        expect(await screen.findByRole('heading', { name: '403' })).toBeInTheDocument();
+        expect(screen.queryByText('Perfil del paciente')).not.toBeInTheDocument();
     });
 
     it('activar la cuenta sigue abierto con sesión: al terminar, inicia sesión y muestra el correo', () => {

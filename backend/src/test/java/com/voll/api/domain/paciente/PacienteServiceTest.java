@@ -2,6 +2,8 @@ package com.voll.api.domain.paciente;
 
 import com.voll.api.domain.ValidacionException;
 import com.voll.api.domain.consulta.CancelacionPorBaja;
+import com.voll.api.domain.direccion.DatosDireccion;
+import com.voll.api.domain.direccion.Direccion;
 import com.voll.api.domain.usuario.EstadoUsuario;
 import com.voll.api.domain.usuario.Rol;
 import com.voll.api.domain.usuario.Usuario;
@@ -49,6 +51,8 @@ import static org.mockito.Mockito.when;
  *     <li>La lista de recepción (listar), que dice qué pacientes ya tienen cuenta web.</li>
  *     <li>La corrección del correo de un paciente que todavía no tiene cuenta web (corregirCorreo,
  *     docs/adr/0012).</li>
+ *     <li>«Mi perfil»: el paciente ve su ficha y corrige su teléfono y su dirección, pero no su nombre (miPerfil y
+ *     actualizarPerfil, docs/adr/0017).</li>
  * </ul>
  */
 @ExtendWith(MockitoExtension.class)
@@ -453,9 +457,83 @@ class PacienteServiceTest {
         return pacienteService.corregirCorreo(ID_PACIENTE, new DatosCorregirCorreo(CORREO_CORREGIDO));
     }
 
+    // ----- «Mi perfil»: el paciente ve y corrige su ficha (docs/adr/0017) -----
+
+    @Test
+    @DisplayName("El paciente ve su propia ficha: la de la cuenta con la que inició sesión")
+    void veSuFicha() {
+        var paciente = pacienteConDatos();
+        when(pacienteRepository.findById(ID_PACIENTE)).thenReturn(Optional.of(paciente));
+
+        var ficha = pacienteService.miPerfil(cuentaDe(paciente, EstadoUsuario.ACTIVO));
+
+        assertThat(ficha.id()).isEqualTo(ID_PACIENTE);
+        assertThat(ficha.nombre()).isEqualTo("Luis Pérez");
+        assertThat(ficha.documento()).isEqualTo(DNI);
+        assertThat(ficha.direccion().getBarrio()).isEqualTo("Miraflores");
+    }
+
+    @Test
+    @DisplayName("Una cuenta sin ficha de paciente no tiene «Mi perfil» de paciente")
+    void sinFichaNoHayPerfil() {
+        assertThatThrownBy(() -> pacienteService.miPerfil(administrador()))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("El usuario autenticado no está vinculado a un paciente");
+        verifyNoInteractions(pacienteRepository);
+    }
+
+    @Test
+    @DisplayName("Un paciente suspendido o dado de baja no ve su ficha")
+    void unPacienteInactivoNoVeSuFicha() {
+        var paciente = pacienteConDatos();
+        paciente.desactivar();
+        when(pacienteRepository.findById(ID_PACIENTE)).thenReturn(Optional.of(paciente));
+
+        assertThatThrownBy(() -> pacienteService.miPerfil(cuentaDe(paciente, EstadoUsuario.ACTIVO)))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("El paciente está suspendido o dado de baja");
+    }
+
+    @Test
+    @DisplayName("El paciente corrige su teléfono y su dirección, y su nombre y su DNI no cambian")
+    void corrigeSuTelefonoYSuDireccion() {
+        var paciente = pacienteConDatos();
+        when(pacienteRepository.findById(ID_PACIENTE)).thenReturn(Optional.of(paciente));
+        var mudanza = new DatosDireccion("Jr. Mercaderes", "210", "", "Cercado", "Arequipa", "04001", "Arequipa");
+
+        var ficha = pacienteService.actualizarPerfil(new DatosActualizarPaciente("912345678", mudanza),
+                cuentaDe(paciente, EstadoUsuario.ACTIVO));
+
+        assertThat(ficha.telefono()).isEqualTo("912345678");
+        assertThat(ficha.direccion())
+                .extracting(Direccion::getCalle, Direccion::getNumero, Direccion::getBarrio, Direccion::getCiudad)
+                .containsExactly("Jr. Mercaderes", "210", "Cercado", "Arequipa");
+        assertThat(ficha.nombre()).isEqualTo("Luis Pérez");
+        assertThat(ficha.documento()).isEqualTo(DNI);
+    }
+
+    @Test
+    @DisplayName("Lo que llega en null se queda como estaba: sin dirección, solo cambia el teléfono")
+    void soloElTelefono() {
+        var paciente = pacienteConDatos();
+        when(pacienteRepository.findById(ID_PACIENTE)).thenReturn(Optional.of(paciente));
+
+        pacienteService.actualizarPerfil(new DatosActualizarPaciente("912345678", null),
+                cuentaDe(paciente, EstadoUsuario.ACTIVO));
+
+        assertThat(paciente.getTelefono()).isEqualTo("912345678");
+        assertThat(paciente.getDireccion().getCalle()).isEqualTo("Av. Arequipa");
+    }
+
     // Una ficha activa, con su correo y sin código de activación.
     private static Paciente paciente() {
         return new Paciente(ID_PACIENTE, "Luis Pérez", true, CORREO_PACIENTE, null, null, null, null, null);
+    }
+
+    // La misma ficha, con teléfono, DNI y dirección, para «Mi perfil».
+    private static Paciente pacienteConDatos() {
+        var direccion = new Direccion("Av. Arequipa", "1200", null, "Miraflores", "Lima", "15074", "Lima");
+        return new Paciente(ID_PACIENTE, "Luis Pérez", true, CORREO_PACIENTE, "987654321", DNI, direccion, null, null);
     }
 
     // Una ficha activa con un código que vence a esa hora. Su huella es «huella-del-codigo».

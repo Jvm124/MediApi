@@ -16,6 +16,7 @@ const CORREGIDO: PacienteDetalle = {
     email: 'luis.perez@ejemplo.com',
     telefono: '987654321',
     documento: '20000001',
+    direccion: { calle: 'Av. Arequipa', barrio: 'Miraflores', ciudad: 'Lima', codigo_postal: '15074', estado: 'Lima' },
 };
 
 const dibujar = () => {

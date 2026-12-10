@@ -38,9 +38,6 @@ public class Direccion {
         if (datos.numero() != null){
             this.numero = datos.numero();
         }
-        if (datos.calle() != null){
-            this.calle = datos.calle();
-        }
         if (datos.complemento() != null){
             this.complemento = datos.complemento();
         }

@@ -55,10 +55,8 @@ public class Paciente {
         this.direccion = new Direccion(datos.direccion());
     }
 
+    // El paciente corrige su teléfono y su dirección desde «Mi perfil» (docs/adr/0017).
     public void actualizarInformacionesPaciente(DatosActualizarPaciente datos) {
-        if (datos.nombre() != null) {
-            this.nombre = datos.nombre();
-        }
         if (datos.telefono() != null) {
             this.telefono = datos.telefono();
         }

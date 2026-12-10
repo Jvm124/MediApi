@@ -2,23 +2,17 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarDays, CalendarPlus } from 'lucide-react';
 import { RESERVA_VACIA, ReservarFormInput, ReservarFormData, reservarSchema } from '@/schemas/reservarSchema';
 import { appointmentsApi } from '@/api/appointmentsApi';
 import { medicosApi, type MedicoSelect } from '@/api/medicosApi';
-import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
+import DashboardLayout from '@/components/dashboard/DashboardLayout';
+import { NAV_PACIENTE } from '@/components/dashboard/navPaciente';
 import DiaYHoraDeLaConsulta from '@/components/dashboard/DiaYHoraDeLaConsulta';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Spinner from '@/components/ui/Spinner';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
-
-// El menú del paciente, el mismo que en DashboardPage.
-const nav: NavItem[] = [
-    { label: 'Mis citas', to: '/paciente', icon: CalendarDays },
-    { label: 'Reservar cita', to: '/reservar', icon: CalendarPlus },
-];
 
 const ReservarCitaPage = () => {
     const navigate = useNavigate();
@@ -68,7 +62,7 @@ const ReservarCitaPage = () => {
 
     return (
         // Dentro del panel del paciente, con su menú, como la reserva de recepción.
-        <DashboardLayout title="Reservar cita" navItems={nav}>
+        <DashboardLayout title="Reservar cita" navItems={NAV_PACIENTE}>
             <div className="max-w-lg">
                 <Card className="p-6 md:p-8">
                     <p className="text-gray-500 text-sm mb-6">Elige el médico, el día y la hora de tu consulta.</p>

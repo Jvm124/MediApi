@@ -5,6 +5,7 @@ import RegisterPage from '@/pages/RegisterPage';
 import ActivarCuentaPage from '@/pages/ActivarCuentaPage';
 import TermsPage from '@/pages/TermsPage';
 import DashboardPage from '@/pages/DashboardPage';
+import PacientePerfilPage from '@/pages/PacientePerfilPage';
 import MedicoDashboardPage from '@/pages/MedicoDashboardPage';
 import AdminDashboardPage from '@/pages/AdminDashboardPage';
 import UnauthorizedPage from '@/pages/UnauthorizedPage';
@@ -38,6 +39,7 @@ const AppRoutes = () => {
             {/* Solo PACIENTE */}
             <Route element={<ProtectedRoute allowedRoles={['PACIENTE']} />}>
                 <Route path="/paciente" element={<DashboardPage />} />
+                <Route path="/paciente/perfil" element={<PacientePerfilPage />} />
                 <Route path="/reservar" element={<ReservarCitaPage />} />
             </Route>
 

@@ -5,6 +5,7 @@ import type {
     PacienteDetalle,
     NuevoPacienteMostradorRequest,
     CodigoDeActivacion,
+    ActualizarPerfilPacienteRequest,
 } from '@/types/paciente.types';
 
 export const pacientesApi = {
@@ -20,6 +21,19 @@ export const pacientesApi = {
     // La ficha de un paciente activo.
     detallar: async (id: number): Promise<PacienteDetalle> => {
         const { data } = await axiosClient.get<PacienteDetalle>(`/pacientes/${id}`);
+        return data;
+    },
+
+    // «Mi perfil» (docs/adr/0017): la ficha del paciente que inició sesión. La ruta no lleva id: el backend sabe
+    // quién es por el token.
+    miPerfil: async (): Promise<PacienteDetalle> => {
+        const { data } = await axiosClient.get<PacienteDetalle>('/pacientes/me');
+        return data;
+    },
+
+    // Lo que el paciente corrige ahí, su teléfono y su dirección. Devuelve su ficha ya corregida.
+    actualizarPerfil: async (payload: ActualizarPerfilPacienteRequest): Promise<PacienteDetalle> => {
+        const { data } = await axiosClient.put<PacienteDetalle>('/pacientes/me', payload);
         return data;
     },
 

@@ -10,13 +10,22 @@ export interface PacienteLista {
     tieneCuentaWeb: boolean;
 }
 
-// Coincide con DatosDetallePaciente del backend (GET /pacientes/{id}), sin la dirección, que aquí no se usa.
+// Coincide con DatosDetallePaciente del backend: la ficha de un paciente (GET /pacientes/{id}), o la propia en
+// «Mi perfil» (GET /pacientes/me).
 export interface PacienteDetalle {
     id: number;
     nombre: string;
     email: string;
     telefono: string;
     documento: string;
+    direccion: DatosDireccion;
+}
+
+// Lo que enviamos a PUT /pacientes/me (DatosActualizarPaciente): lo que el paciente corrige en «Mi perfil», su
+// teléfono y su dirección. El nombre no, porque va con el DNI (docs/adr/0017).
+export interface ActualizarPerfilPacienteRequest {
+    telefono: string;
+    direccion: DatosDireccion;
 }
 
 // Lo que enviamos a POST /pacientes/registro-staff (DatosRegistroPacientePorStaff): el alta por mostrador,

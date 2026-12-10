@@ -95,11 +95,20 @@ public class PacienteController {
         return ResponseEntity.ok(pacienteService.detallar(id));
     }
 
-    @PutMapping
+    // «Mi perfil»: el paciente que inició sesión ve su ficha, como el médico en GET /medicos/me (docs/adr/0017). La
+    // ruta no lleva id porque el backend sabe quién es por el token: nadie pide la ficha de otro cambiando un número.
+    @GetMapping("/me")
     @PreAuthorize("hasRole('PACIENTE')")
-    public ResponseEntity<DatosDetallePaciente> actualizarPaciente(
+    public ResponseEntity<DatosDetallePaciente> miPerfil(@AuthenticationPrincipal Usuario usuarioLogueado) {
+        return ResponseEntity.ok(pacienteService.miPerfil(usuarioLogueado));
+    }
+
+    // Y corrige su teléfono y su dirección. El nombre no, porque va con el DNI (docs/adr/0017).
+    @PutMapping("/me")
+    @PreAuthorize("hasRole('PACIENTE')")
+    public ResponseEntity<DatosDetallePaciente> actualizarPerfil(
             @RequestBody @Valid DatosActualizarPaciente datos, @AuthenticationPrincipal Usuario usuarioLogueado) {
-        return ResponseEntity.ok(pacienteService.actualizar(datos, usuarioLogueado));
+        return ResponseEntity.ok(pacienteService.actualizarPerfil(datos, usuarioLogueado));
     }
 
     @DeleteMapping("/{id}")
