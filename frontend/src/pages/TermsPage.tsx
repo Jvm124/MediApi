@@ -97,6 +97,10 @@ const TermsPage = () => {
                             </li>
                             <li>Para cancelar una cita, pídelo en recepción, con al menos 24 horas de anticipación.</li>
                             <li>
+                                Si no llegas a tu cita, tu médico puede registrar que no asististe, desde 30 minutos
+                                después de su hora.
+                            </li>
+                            <li>
                                 Si un médico deja de atender en la clínica, sus citas programadas se cancelan, y en
                                 MediApi las verás como canceladas.{' '}
                                 <Falta>Cómo avisa la clínica para reprogramarlas</Falta>
@@ -157,8 +161,8 @@ const TermsPage = () => {
                                 nadie puede leer, ni siquiera la clínica.
                             </li>
                             <li>
-                                Tus citas: con qué médico y de qué especialidad, la fecha y la hora, y si se atendió o
-                                se canceló, y por qué.
+                                Tus citas: con qué médico y de qué especialidad, la fecha y la hora, y si se atendió,
+                                si no asististe o si se canceló, y por qué.
                             </li>
                         </Lista>
                         <p>
