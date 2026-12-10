@@ -34,6 +34,13 @@ describe('AppointmentCard', () => {
         vi.mocked(appointmentsApi.cancelar).mockReset();
     });
 
+    it('muestra la especialidad con su nombre, no como la manda el backend', () => {
+        dibujar(HORA_DE_LA_CITA - 48 * UNA_HORA);
+
+        expect(screen.getByText(/^Cardiología · /)).toBeInTheDocument();
+        expect(screen.queryByText(/CARDIOLOGIA/)).not.toBeInTheDocument();
+    });
+
     it('a 24 horas justas de la cita todavía se puede cancelar', () => {
         dibujar(HORA_DE_LA_CITA - 24 * UNA_HORA);
 

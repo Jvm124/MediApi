@@ -40,7 +40,7 @@ class ValidadorMedicoActivoTest {
 
         assertThatThrownBy(() -> validador.validar(new DatosReservaConsulta(1L, 2L, LUNES_A_LAS_10, null)))
                 .isInstanceOf(ValidacionException.class)
-                .hasMessageContaining("medico inactivo");
+                .hasMessage("El médico está suspendido o dado de baja");
     }
 
     @Test

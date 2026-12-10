@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { contraseniaSegura } from '@/schemas/contraseniaSchema';
+import { direccionSchema } from '@/schemas/direccionSchema';
 
 export const registerSchema = z
     .object({
@@ -13,15 +14,7 @@ export const registerSchema = z
         email: z.string().email('Correo inválido').max(100),
         password: contraseniaSegura,
         confirmPassword: z.string(),
-        direccion: z.object({
-            calle: z.string().min(1, 'La calle es obligatoria'),
-            numero: z.string().optional(),
-            complemento: z.string().optional(),
-            barrio: z.string().min(1, 'El barrio/distrito es obligatorio'),
-            ciudad: z.string().min(1, 'La ciudad es obligatoria'),
-            codigo_postal: z.string().regex(/^\d{5}$/, 'Código postal de 5 dígitos'),
-            estado: z.string().min(1, 'El departamento es obligatorio'),
-        }),
+        direccion: direccionSchema,
         acceptTerms: z.boolean().refine((v) => v === true, {
             message: 'Debes aceptar los términos y condiciones',
         }),

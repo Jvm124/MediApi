@@ -30,7 +30,7 @@ public class MedicoService {
             throw new ValidacionException("Ya existe un usuario con ese correo de acceso");
         }
         if (medicoRepository.existsByDocumento(datos.documento())) {
-            throw new ValidacionException("Ya existe un medico con ese documento");
+            throw new ValidacionException("Ya existe un médico con ese documento");
         }
 
         var medico = new Medico(datos);
@@ -61,7 +61,7 @@ public class MedicoService {
 
     private Medico buscarActivo(Long id) {
         var medico = medicoRepository.findById(id)
-                .orElseThrow(() -> new ValidacionException("No existe un medico con el id informado"));
+                .orElseThrow(() -> new ValidacionException("No existe un médico con el id informado"));
         if (!medico.getActivo()) {
             throw new ValidacionException("El médico está suspendido o dado de baja");
         }
@@ -84,7 +84,7 @@ public class MedicoService {
 
     private Long idMedicoDelToken(Usuario usuario) {
         if (usuario.getMedico() == null) {
-            throw new ValidacionException("El usuario autenticado no está vinculado a un medico");
+            throw new ValidacionException("El usuario autenticado no está vinculado a un médico");
         }
         return usuario.getMedico().getId();
     }

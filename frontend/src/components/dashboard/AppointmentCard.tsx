@@ -3,6 +3,7 @@ import type { Appointment } from '@/types/appointment.types';
 import { appointmentsApi } from '@/api/appointmentsApi';
 import { formatFecha } from '@/utils/formatFecha';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
 import Card from '@/components/ui/Card';
 import StatusBadge from '@/components/ui/StatusBadge';
 
@@ -58,7 +59,7 @@ const AppointmentCard = ({ appointment, ahora, onCancelada }: Props) => {
                 <div>
                     <h3 className="font-semibold text-gray-900">{appointment.medicoNombre}</h3>
                     <p className="text-sm text-gray-500">
-                        {appointment.especialidad} · {fecha} · {hora}
+                        {ESPECIALIDAD_TEXTO[appointment.especialidad]} · {fecha} · {hora}
                     </p>
                 </div>
 

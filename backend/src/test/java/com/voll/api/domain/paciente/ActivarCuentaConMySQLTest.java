@@ -212,7 +212,7 @@ class ActivarCuentaConMySQLTest {
 
         assertThatThrownBy(() -> pacienteService.corregirCorreo(id, new DatosCorregirCorreo("carmen@ejemplo.com")))
                 .isInstanceOf(ValidacionException.class)
-                .hasMessage("Ya existe un paciente con ese email");
+                .hasMessage("Ya existe un paciente con ese correo");
         // Su propio correo, aunque cambie una mayúscula, no choca con su propia ficha.
         pacienteService.corregirCorreo(id, new DatosCorregirCorreo("Luis@ejemplo.com"));
         guardarYOlvidar();

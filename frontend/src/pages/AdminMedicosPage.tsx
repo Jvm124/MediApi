@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Users, Stethoscope } from 'lucide-react';
 import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import PasswordInput from '@/components/ui/PasswordInput';
+import CamposDireccion from '@/components/ui/CamposDireccion';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import Paginacion from '@/components/ui/Paginacion';
 import { medicosApi } from '@/api/medicosApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { ESPECIALIDADES, ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
 import {
     registrarMedicoSchema,
     type RegistrarMedicoFormInput,
@@ -55,15 +57,17 @@ const AdminMedicosPage = () => {
     const [formError, setFormError] = useState('');
     const [formOk, setFormOk] = useState('');
 
+    // El formulario entero va al FormProvider de la dirección: CamposDireccion toma de ahí register y los errores.
+    const formulario = useForm<RegistrarMedicoFormInput, unknown, RegistrarMedicoFormData>({
+        resolver: zodResolver(registrarMedicoSchema),
+        defaultValues: FORMULARIO_VACIO,
+    });
     const {
         register,
         handleSubmit,
         reset,
         formState: { errors, isSubmitting },
-    } = useForm<RegistrarMedicoFormInput, unknown, RegistrarMedicoFormData>({
-        resolver: zodResolver(registrarMedicoSchema),
-        defaultValues: FORMULARIO_VACIO,
-    });
+    } = formulario;
 
     // Pide una página de médicos (BUG-07). Como en el panel de usuarios, el estado solo cambia en los callbacks,
     // cuando llega la respuesta: así el efecto de abajo no cambia el estado de forma síncrona.
@@ -131,10 +135,11 @@ const AdminMedicosPage = () => {
                                 className={`input-field ${errors.especialidad ? 'border-red-500' : ''}`}
                             >
                                 <option value="" disabled>Especialidad</option>
-                                <option value="ORTOPEDIA">Ortopedia</option>
-                                <option value="CARDIOLOGIA">Cardiología</option>
-                                <option value="GINECOLOGIA">Ginecología</option>
-                                <option value="DERMATOLOGIA">Dermatología</option>
+                                {ESPECIALIDADES.map((especialidad) => (
+                                    <option key={especialidad} value={especialidad}>
+                                        {ESPECIALIDAD_TEXTO[especialidad]}
+                                    </option>
+                                ))}
                             </select>
                             {errors.especialidad && <p className="text-red-500 text-xs mt-1">{errors.especialidad.message}</p>}
                         </div>
@@ -149,13 +154,9 @@ const AdminMedicosPage = () => {
                         <Input placeholder="Documento (DNI)" {...register('documento')} error={errors.documento?.message} />
 
                         <div className="md:col-span-2 pt-2 text-sm font-semibold text-gray-500">Dirección</div>
-                        <Input placeholder="Calle" {...register('direccion.calle')} error={errors.direccion?.calle?.message} />
-                        <Input placeholder="Número" {...register('direccion.numero')} error={errors.direccion?.numero?.message} />
-                        <Input placeholder="Complemento (opcional)" {...register('direccion.complemento')} error={errors.direccion?.complemento?.message} />
-                        <Input placeholder="Barrio" {...register('direccion.barrio')} error={errors.direccion?.barrio?.message} />
-                        <Input placeholder="Ciudad" {...register('direccion.ciudad')} error={errors.direccion?.ciudad?.message} />
-                        <Input placeholder="Código postal" {...register('direccion.codigo_postal')} error={errors.direccion?.codigo_postal?.message} />
-                        <Input placeholder="Estado / Región" {...register('direccion.estado')} error={errors.direccion?.estado?.message} />
+                        <FormProvider {...formulario}>
+                            <CamposDireccion />
+                        </FormProvider>
 
                         {formError && <p className="md:col-span-2 text-red-500 text-sm">{formError}</p>}
                         {formOk && <p className="md:col-span-2 text-green-600 text-sm">{formOk}</p>}
@@ -203,7 +204,7 @@ const AdminMedicosPage = () => {
                                 {medicos.content.map((m) => (
                                     <tr key={m.id} className="border-b border-gray-100 last:border-0">
                                         <td className="py-3 pr-4">{m.nombre}</td>
-                                        <td className="py-3 pr-4">{m.especialidad}</td>
+                                        <td className="py-3 pr-4">{ESPECIALIDAD_TEXTO[m.especialidad]}</td>
                                         <td className="py-3 pr-4">{m.documento}</td>
                                         <td className="py-3 text-right">
                                             <button onClick={() => eliminar(m)} className="text-sm font-medium text-red-500 hover:underline">
@@ -221,7 +222,7 @@ const AdminMedicosPage = () => {
                                         <div className="flex items-center justify-between mb-1">
                                             <span className="font-semibold">{m.nombre}</span>
                                             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary-dark">
-                                                {m.especialidad}
+                                                {ESPECIALIDAD_TEXTO[m.especialidad]}
                                             </span>
                                         </div>
                                         <p className="text-sm text-gray-500">DNI {m.documento}</p>

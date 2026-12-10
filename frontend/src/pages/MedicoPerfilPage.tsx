@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CalendarDays, UserCog } from 'lucide-react';
 import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
+import CamposDireccion from '@/components/ui/CamposDireccion';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import { medicosApi } from '@/api/medicosApi';
@@ -22,12 +23,14 @@ const MedicoPerfilPage = () => {
     const [formError, setFormError] = useState('');
     const [formOk, setFormOk] = useState('');
 
+    // El formulario entero va al FormProvider de la dirección: CamposDireccion toma de ahí register y los errores.
+    const formulario = useForm<PerfilMedicoFormData>({ resolver: zodResolver(perfilMedicoSchema) });
     const {
         register,
         handleSubmit,
         reset,
         formState: { errors, isSubmitting },
-    } = useForm<PerfilMedicoFormData>({ resolver: zodResolver(perfilMedicoSchema) });
+    } = formulario;
 
     // Carga el perfil al abrir la página. El estado solo cambia dentro de then, catch y finally,
     // cuando ya llegó la respuesta, y no nada más montarse (regla react-hooks/set-state-in-effect).
@@ -66,13 +69,9 @@ const MedicoPerfilPage = () => {
                         </div>
 
                         <div className="md:col-span-2 pt-2 text-sm font-semibold text-gray-500">Dirección</div>
-                        <Input placeholder="Calle" {...register('direccion.calle')} error={errors.direccion?.calle?.message} />
-                        <Input placeholder="Número" {...register('direccion.numero')} error={errors.direccion?.numero?.message} />
-                        <Input placeholder="Complemento (opcional)" {...register('direccion.complemento')} error={errors.direccion?.complemento?.message} />
-                        <Input placeholder="Barrio" {...register('direccion.barrio')} error={errors.direccion?.barrio?.message} />
-                        <Input placeholder="Ciudad" {...register('direccion.ciudad')} error={errors.direccion?.ciudad?.message} />
-                        <Input placeholder="Código postal" {...register('direccion.codigo_postal')} error={errors.direccion?.codigo_postal?.message} />
-                        <Input placeholder="Estado / Región" {...register('direccion.estado')} error={errors.direccion?.estado?.message} />
+                        <FormProvider {...formulario}>
+                            <CamposDireccion />
+                        </FormProvider>
 
                         {formError && <p className="md:col-span-2 text-red-500 text-sm">{formError}</p>}
                         {formOk && <p className="md:col-span-2 text-green-600 text-sm">{formOk}</p>}

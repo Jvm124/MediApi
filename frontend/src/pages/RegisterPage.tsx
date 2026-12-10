@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
 import PublicLayout from '@/components/layout/PublicLayout';
 import Input from '@/components/ui/Input';
 import PasswordInput from '@/components/ui/PasswordInput';
+import CamposDireccion from '@/components/ui/CamposDireccion';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
 import { registerSchema, type RegisterFormData } from '@/schemas/registerSchema';
@@ -14,11 +15,13 @@ const RegisterPage = () => {
     const { register: registerUser } = useAuth();
     const [serverError, setServerError] = useState('');
 
+    // El formulario entero va al FormProvider de la dirección: CamposDireccion toma de ahí register y los errores.
+    const formulario = useForm<RegisterFormData>({ resolver: zodResolver(registerSchema) });
     const {
         register,
         handleSubmit,
         formState: { errors, isSubmitting },
-    } = useForm<RegisterFormData>({ resolver: zodResolver(registerSchema) });
+    } = formulario;
 
     const onSubmit = async (data: RegisterFormData) => {
         setServerError('');
@@ -68,13 +71,9 @@ const RegisterPage = () => {
                         <div className="md:col-span-2 border-t pt-4 mt-2">
                             <p className="font-semibold text-sm mb-2">Dirección</p>
                         </div>
-                        <Input placeholder="Calle / Av." {...register('direccion.calle')} error={errors.direccion?.calle?.message} />
-                        <Input placeholder="Número (opcional)" {...register('direccion.numero')} error={errors.direccion?.numero?.message} />
-                        <Input placeholder="Complemento (opcional)" {...register('direccion.complemento')} error={errors.direccion?.complemento?.message} />
-                        <Input placeholder="Barrio / Distrito" {...register('direccion.barrio')} error={errors.direccion?.barrio?.message} />
-                        <Input placeholder="Ciudad" {...register('direccion.ciudad')} error={errors.direccion?.ciudad?.message} />
-                        <Input placeholder="Código postal" maxLength={5} {...register('direccion.codigo_postal')} error={errors.direccion?.codigo_postal?.message} />
-                        <Input placeholder="Departamento" {...register('direccion.estado')} error={errors.direccion?.estado?.message} />
+                        <FormProvider {...formulario}>
+                            <CamposDireccion />
+                        </FormProvider>
                         <div className="md:col-span-2 flex items-start gap-2 text-sm mt-2">
                             <input type="checkbox" id="terms" {...register('acceptTerms')} className="mt-1" />
                             <label htmlFor="terms">

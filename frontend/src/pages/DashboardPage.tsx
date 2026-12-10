@@ -9,6 +9,7 @@ import { appointmentsApi } from '@/api/appointmentsApi';
 import { useHoraActual } from '@/hooks/useHoraActual';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { formatFecha } from '@/utils/formatFecha';
+import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
 import type { Appointment } from '@/types/appointment.types';
 
 // El menú del paciente, el mismo en sus dos páginas, como el de los demás roles.
@@ -17,14 +18,15 @@ const nav: NavItem[] = [
     { label: 'Reservar cita', to: '/reservar', icon: CalendarPlus },
 ];
 
-// Para buscar sin distinguir mayúsculas ni tildes: «Cardiología» y CARDIOLOGIA quedan las dos «cardiologia».
+// Para buscar sin distinguir mayúsculas ni tildes: «Cardiología» y «cardiologia» quedan las dos «cardiologia».
 // normalize('NFD') separa la letra de su tilde (á queda a + ´) y \p{M} borra esas marcas, también la de la ñ.
 const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-// Lo que muestra la tarjeta de una cita (médico, especialidad, fecha y hora), listo para comparar.
+// Lo que muestra la tarjeta de una cita (médico, especialidad, fecha y hora), listo para comparar. Se busca en lo
+// que se ve: la especialidad con su nombre, no el enum.
 const textoDeLaCita = (cita: Appointment) => {
     const { fecha, hora } = formatFecha(cita.fecha);
-    return normalizar(`${cita.medicoNombre} ${cita.especialidad} ${fecha} ${hora}`);
+    return normalizar(`${cita.medicoNombre} ${ESPECIALIDAD_TEXTO[cita.especialidad]} ${fecha} ${hora}`);
 };
 
 const DashboardPage = () => {

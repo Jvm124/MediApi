@@ -6,12 +6,13 @@ import type {
     NuevoMedicoRequest,
     ActualizarMedicoRequest,
     ActualizarPerfilRequest,
+    Especialidad,
 } from '@/types/medico.types';
 
 export interface MedicoSelect {
     id: number;
     nombre: string;
-    especialidad: string;
+    especialidad: Especialidad;
 }
 
 export const medicosApi = {

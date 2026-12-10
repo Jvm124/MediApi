@@ -12,6 +12,7 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Spinner from '@/components/ui/Spinner';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
 
 // El menú del paciente, el mismo que en DashboardPage.
 const nav: NavItem[] = [
@@ -105,7 +106,9 @@ const ReservarCitaPage = () => {
                                                     className="sr-only"
                                                 />
                                                 <p className="font-semibold text-gray-900">{m.nombre}</p>
-                                                <p className="text-sm text-gray-500">{m.especialidad}</p>
+                                                <p className="text-sm text-gray-500">
+                                                    {ESPECIALIDAD_TEXTO[m.especialidad]}
+                                                </p>
                                             </label>
                                         );
                                     })}

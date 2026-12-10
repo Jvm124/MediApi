@@ -70,7 +70,7 @@ public class PacienteService {
             throw new ValidacionException("Ya existe un paciente con ese documento");
         }
         if (pacienteRepository.existsByEmail(datos.email())) {
-            throw new ValidacionException("Ya existe un paciente con ese email");
+            throw new ValidacionException("Ya existe un paciente con ese correo");
         }
 
         var paciente = new Paciente(datos);
@@ -133,7 +133,7 @@ public class PacienteService {
             throw new ValidacionException("Este paciente ya tiene cuenta web: su correo no se cambia desde recepción");
         }
         if (pacienteRepository.existsByEmailAndIdNot(datos.email(), id)) {
-            throw new ValidacionException("Ya existe un paciente con ese email");
+            throw new ValidacionException("Ya existe un paciente con ese correo");
         }
         // Su cuenta usará este correo, y no puede haber dos cuentas con el mismo correo.
         if (usuarioRepository.existsByCorreo(datos.email())) {

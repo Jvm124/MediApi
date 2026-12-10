@@ -431,7 +431,7 @@ class PacienteServiceTest {
 
         assertThatThrownBy(() -> corregirCorreo())
                 .isInstanceOf(ValidacionException.class)
-                .hasMessage("Ya existe un paciente con ese email");
+                .hasMessage("Ya existe un paciente con ese correo");
         assertThat(paciente.getEmail()).isEqualTo(CORREO_PACIENTE);
     }
 

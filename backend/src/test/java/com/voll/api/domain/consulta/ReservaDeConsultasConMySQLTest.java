@@ -162,7 +162,7 @@ class ReservaDeConsultasConMySQLTest {
 
         assertThatThrownBy(() -> reservarCon(idMedico, paciente))
                 .isInstanceOf(ValidacionException.class)
-                .hasMessage("Consulta no puede ser reservada con medico inactivo");
+                .hasMessage("El médico está suspendido o dado de baja");
     }
 
     @Test

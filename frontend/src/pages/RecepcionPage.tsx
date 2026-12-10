@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Users } from 'lucide-react';
 import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
+import CamposDireccion from '@/components/ui/CamposDireccion';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import Paginacion from '@/components/ui/Paginacion';
@@ -85,15 +86,17 @@ const RecepcionPage = () => {
     // El paciente sin cuenta web cuyo correo se está corrigiendo (docs/adr/0012).
     const [pacienteDelCorreo, setPacienteDelCorreo] = useState<PacienteLista | null>(null);
 
+    // El formulario entero va al FormProvider de la dirección: CamposDireccion toma de ahí register y los errores.
+    const formulario = useForm<AltaMostradorFormData>({
+        resolver: zodResolver(altaMostradorSchema),
+        defaultValues: FORMULARIO_VACIO,
+    });
     const {
         register,
         handleSubmit,
         reset,
         formState: { errors, isSubmitting },
-    } = useForm<AltaMostradorFormData>({
-        resolver: zodResolver(altaMostradorSchema),
-        defaultValues: FORMULARIO_VACIO,
-    });
+    } = formulario;
 
     // Pide una página de pacientes. El estado solo cambia en los callbacks, cuando llega la respuesta: así el
     // efecto de abajo no cambia el estado de forma síncrona (la regla react-hooks/set-state-in-effect).
@@ -267,43 +270,9 @@ const RecepcionPage = () => {
                         />
 
                         <p className="font-semibold text-sm border-t pt-4">Dirección</p>
-                        <Input
-                            placeholder="Calle / Av."
-                            {...register('direccion.calle')}
-                            error={errors.direccion?.calle?.message}
-                        />
-                        <Input
-                            placeholder="Número (opcional)"
-                            {...register('direccion.numero')}
-                            error={errors.direccion?.numero?.message}
-                        />
-                        <Input
-                            placeholder="Complemento (opcional)"
-                            {...register('direccion.complemento')}
-                            error={errors.direccion?.complemento?.message}
-                        />
-                        <Input
-                            placeholder="Barrio / Distrito"
-                            {...register('direccion.barrio')}
-                            error={errors.direccion?.barrio?.message}
-                        />
-                        <Input
-                            placeholder="Ciudad"
-                            {...register('direccion.ciudad')}
-                            error={errors.direccion?.ciudad?.message}
-                        />
-                        <Input
-                            placeholder="Código postal"
-                            maxLength={5}
-                            inputMode="numeric"
-                            {...register('direccion.codigo_postal')}
-                            error={errors.direccion?.codigo_postal?.message}
-                        />
-                        <Input
-                            placeholder="Departamento"
-                            {...register('direccion.estado')}
-                            error={errors.direccion?.estado?.message}
-                        />
+                        <FormProvider {...formulario}>
+                            <CamposDireccion />
+                        </FormProvider>
 
                         {formError && (
                             <p className="text-red-500 text-sm" role="alert">
