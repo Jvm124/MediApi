@@ -82,11 +82,14 @@ public class PacienteController {
         return ResponseEntity.ok(pacienteService.corregirCorreo(id, datos));
     }
 
+    // La lista de recepción. Con ?buscar= se filtra: solo números, por el comienzo del DNI; con letras, por una parte
+    // del nombre (docs/adr/0018). Sin buscar, todos los pacientes activos.
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'RECEPCIONISTA')")
     public ResponseEntity<Page<DatosListaPaciente>> listarPacientes(
+            @RequestParam(required = false) String buscar,
             @PageableDefault(size = 10, sort = {"nombre"}) Pageable paginacion) {
-        return ResponseEntity.ok(pacienteService.listar(paginacion));
+        return ResponseEntity.ok(pacienteService.listar(buscar, paginacion));
     }
 
     @GetMapping("/{id}")

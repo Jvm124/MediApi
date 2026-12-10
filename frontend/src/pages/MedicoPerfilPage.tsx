@@ -6,19 +6,32 @@ import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardL
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import CamposDireccion from '@/components/ui/CamposDireccion';
+import Dato from '@/components/ui/Dato';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import { medicosApi } from '@/api/medicosApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
+import { direccionDelFormulario } from '@/schemas/direccionSchema';
 import { perfilMedicoSchema, type PerfilMedicoFormData } from '@/schemas/perfilMedicoSchema';
+import type { MedicoDetalle } from '@/types/medico.types';
 
 const nav: NavItem[] = [
     { label: 'Mi agenda', to: '/medico', icon: CalendarDays },
     { label: 'Mi perfil', to: '/medico/perfil', icon: UserCog },
 ];
 
+// Lo que muestra el formulario al abrir: el teléfono y la dirección del médico. La tabla (V1) deja el número y el
+// complemento en null, y el formulario necesita texto: antes se pasaban tal cual, y con un null no se podía guardar.
+const valoresDelFormulario = (perfil: MedicoDetalle): PerfilMedicoFormData => ({
+    telefono: perfil.telefono,
+    direccion: direccionDelFormulario(perfil.direccion),
+});
+
+// «Mi perfil» del médico: ve su nombre, su especialidad, su DNI y su correo, y cambia su teléfono y su dirección.
+// Lo demás lo cambia la administración.
 const MedicoPerfilPage = () => {
-    const [loading, setLoading] = useState(true);
+    const [perfil, setPerfil] = useState<MedicoDetalle | null>(null);
     const [loadError, setLoadError] = useState('');
     const [formError, setFormError] = useState('');
     const [formOk, setFormOk] = useState('');
@@ -32,54 +45,74 @@ const MedicoPerfilPage = () => {
         formState: { errors, isSubmitting },
     } = formulario;
 
-    // Carga el perfil al abrir la página. El estado solo cambia dentro de then, catch y finally,
-    // cuando ya llegó la respuesta, y no nada más montarse (regla react-hooks/set-state-in-effect).
+    // Carga el perfil al abrir la página. El estado solo cambia dentro de then y catch, cuando ya llegó la
+    // respuesta, y no nada más montarse (regla react-hooks/set-state-in-effect).
     useEffect(() => {
         medicosApi.miPerfil()
-            .then((perfil) => reset({ telefono: perfil.telefono, direccion: perfil.direccion }))
-            .catch((err) => setLoadError(getErrorMessage(err, 'No se pudo cargar tu perfil')))
-            .finally(() => setLoading(false));
+            .then((datos) => {
+                reset(valoresDelFormulario(datos));
+                setPerfil(datos);
+            })
+            .catch((err) => setLoadError(getErrorMessage(err, 'No se pudo cargar tu perfil')));
     }, [reset]);
 
-    const onSubmit = async (data: PerfilMedicoFormData) => {
+    const onSubmit = async (datos: PerfilMedicoFormData) => {
         setFormError('');
         setFormOk('');
         try {
-            await medicosApi.actualizarPerfil(data);
-            setFormOk('Perfil actualizado');
+            await medicosApi.actualizarPerfil(datos);
+            setFormOk('Tus datos se guardaron');
         } catch (err) {
-            setFormError(getErrorMessage(err, 'No se pudo actualizar el perfil'));
+            setFormError(getErrorMessage(err, 'No se pudieron guardar tus datos'));
         }
     };
 
     return (
         <DashboardLayout title="Mi perfil" navItems={nav}>
-            {loading ? (
+            {loadError ? (
+                <p className="text-red-500 text-sm" role="alert">{loadError}</p>
+            ) : !perfil ? (
                 <Spinner />
-            ) : loadError ? (
-                <p className="text-red-500 text-sm">{loadError}</p>
             ) : (
                 <Card className="p-6 max-w-2xl">
-                    <h2 className="text-lg font-semibold mb-1">Editar mi perfil</h2>
-                    <p className="text-sm text-gray-500 mb-4">Solo puedes cambiar tu teléfono y dirección.</p>
+                    <h2 className="text-lg font-semibold mb-4">Mis datos</h2>
+                    <dl className="grid gap-4 sm:grid-cols-2 mb-6">
+                        <Dato titulo="Nombre" valor={perfil.nombre} />
+                        <Dato titulo="Especialidad" valor={ESPECIALIDAD_TEXTO[perfil.especialidad]} />
+                        <Dato titulo="DNI" valor={perfil.documento} />
+                        <Dato titulo="Correo" valor={perfil.email} />
+                    </dl>
 
+                    <p className="text-sm text-gray-500 mb-4">Puedes cambiar tu teléfono y tu dirección.</p>
                     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 md:grid-cols-2" noValidate>
                         <div className="md:col-span-2">
-                            <Input placeholder="Teléfono" {...register('telefono')} error={errors.telefono?.message} />
+                            {/* Con los datos cargados, el nombre de cada campo va arriba (CamposDireccion). */}
+                            <Input
+                                label="Teléfono"
+                                maxLength={9}
+                                inputMode="numeric"
+                                {...register('telefono')}
+                                error={errors.telefono?.message}
+                            />
                         </div>
 
                         <div className="md:col-span-2 pt-2 text-sm font-semibold text-gray-500">Dirección</div>
                         <FormProvider {...formulario}>
-                            <CamposDireccion />
+                            <CamposDireccion conEtiquetas />
                         </FormProvider>
 
-                        {formError && <p className="md:col-span-2 text-red-500 text-sm">{formError}</p>}
-                        {formOk && <p className="md:col-span-2 text-green-600 text-sm">{formOk}</p>}
+                        {formError && (
+                            <p className="md:col-span-2 text-red-500 text-sm" role="alert">{formError}</p>
+                        )}
 
                         <div className="md:col-span-2">
                             <Button type="submit" isLoading={isSubmitting}>Guardar cambios</Button>
                         </div>
                     </form>
+
+                    {/* Como en el perfil del paciente: con role="status", el lector de pantalla lee el aviso cuando
+                        aparece, y la caja está siempre, aunque vacía. */}
+                    <div role="status">{formOk && <p className="mt-4 text-green-700 text-sm">{formOk}</p>}</div>
                 </Card>
             )}
         </DashboardLayout>

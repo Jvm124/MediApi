@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { DatosDireccion } from '@/types/auth.types';
 
 // La dirección, la misma en los cuatro formularios que la piden: el registro, el alta por mostrador, el alta de
 // médicos y el perfil del médico. Antes cada uno tenía su copia, y los mensajes se habían separado («El departamento
@@ -15,3 +16,12 @@ export const direccionSchema = z.object({
 });
 
 export type DireccionFormData = z.infer<typeof direccionSchema>;
+
+// Una dirección guardada, lista para un formulario que se abre con datos (los perfiles). Las tablas (V1 y V2) dejan
+// el número y el complemento en null, y el backend los manda así. El formulario necesita texto: con un null, zod
+// rechazaría un campo que se ve vacío, y no se podría guardar (pasaba en el perfil del médico).
+export const direccionDelFormulario = (direccion: DatosDireccion): DireccionFormData => ({
+    ...direccion,
+    numero: direccion.numero ?? '',
+    complemento: direccion.complemento ?? '',
+});
