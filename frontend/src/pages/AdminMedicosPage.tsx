@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Users, Stethoscope } from 'lucide-react';
-import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
+import DashboardLayout from '@/components/dashboard/DashboardLayout';
+import { NAV_ADMIN } from '@/components/dashboard/navAdmin';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import PasswordInput from '@/components/ui/PasswordInput';
@@ -20,11 +20,6 @@ import {
 } from '@/schemas/registrarMedicoSchema';
 import type { Page } from '@/types/usuario.types';
 import type { MedicoLista } from '@/types/medico.types';
-
-const nav: NavItem[] = [
-    { label: 'Usuarios', to: '/admin', icon: Users },
-    { label: 'Médicos', to: '/admin/medicos', icon: Stethoscope },
-];
 
 // El formulario vacío, con la especialidad sin elegir. Se le pasa a reset() a propósito, como en el alta de
 // usuarios: sin valores, reset() vacía los campos con el form.reset() del navegador, que React no ve, y si luego
@@ -123,7 +118,7 @@ const AdminMedicosPage = () => {
     };
 
     return (
-        <DashboardLayout title="Médicos" navItems={nav}>
+        <DashboardLayout title="Médicos" navItems={NAV_ADMIN}>
             <div className="space-y-6">
                 <Card className="p-6">
                     <h2 className="text-lg font-semibold mb-4">Registrar médico</h2>

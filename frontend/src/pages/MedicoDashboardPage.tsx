@@ -8,7 +8,7 @@ import { appointmentsApi } from '@/api/appointmentsApi';
 import { useHoraActual } from '@/hooks/useHoraActual';
 import { comoDia } from '@/utils/dias';
 import { getErrorMessage } from '@/utils/getErrorMessage';
-import type { MedicoAppointment } from '@/types/appointment.types';
+import type { CancelacionPedida, MedicoAppointment } from '@/types/appointment.types';
 
 const nav: NavItem[] = [
     { label: 'Mi agenda', to: '/medico', icon: CalendarDays },
@@ -49,6 +49,13 @@ const MedicoDashboardPage = () => {
         setCitas((actuales) => actuales.filter((c) => c.id !== cita.id));
     };
 
+    // La consulta sigue en la agenda, con su pedido de cancelación: la cancela un administrador, si lo aprueba
+    // (docs/adr/0021).
+    const alPedirCancelacion = (cita: MedicoAppointment, pedido: CancelacionPedida) => {
+        setAviso(`Se pidió la cancelación de la consulta de ${cita.pacienteNombre}`);
+        setCitas((actuales) => actuales.map((c) => (c.id === cita.id ? { ...c, cancelacion: pedido } : c)));
+    };
+
     // Los días AAAA-MM-DD se comparan como texto: el orden alfabético es el del calendario.
     const hoy = comoDia(new Date(ahora));
     const anteriores = citas.filter((c) => diaDe(c) < hoy);
@@ -60,7 +67,12 @@ const MedicoDashboardPage = () => {
         <ul aria-labelledby={idDelTitulo} className="space-y-3">
             {grupo.map((c) => (
                 <li key={c.id}>
-                    <MedicoAppointmentCard appointment={c} ahora={ahora} onCerrada={alCerrar} />
+                    <MedicoAppointmentCard
+                        appointment={c}
+                        ahora={ahora}
+                        onCerrada={alCerrar}
+                        onCancelacionPedida={alPedirCancelacion}
+                    />
                 </li>
             ))}
         </ul>

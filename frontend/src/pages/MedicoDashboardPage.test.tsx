@@ -11,7 +11,12 @@ import type { MedicoAppointment } from '@/types/appointment.types';
 
 // El backend es simulado (vi.mock), y también la sesión.
 vi.mock('@/api/appointmentsApi', () => ({
-    appointmentsApi: { getMedicoAppointments: vi.fn(), atender: vi.fn(), marcarNoAsistio: vi.fn() },
+    appointmentsApi: {
+        getMedicoAppointments: vi.fn(),
+        atender: vi.fn(),
+        marcarNoAsistio: vi.fn(),
+        pedirCancelacion: vi.fn(),
+    },
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: vi.fn() }));
 // El reloj del navegador, parado: cada prueba elige la hora (dibujar).
@@ -25,6 +30,7 @@ const consulta = (id: number, pacienteNombre: string, fecha: string): MedicoAppo
     idMedico: 1,
     fecha,
     estado: 'PROGRAMADA',
+    cancelacion: null,
 });
 
 const ANTERIOR = consulta(1, 'Ana Núñez', '2026-12-09T16:00:00');
@@ -117,5 +123,26 @@ describe('MedicoDashboardPage', () => {
         // Ya no queda ninguna de días anteriores: esa parte desaparece.
         expect(screen.queryByRole('heading', { name: 'Días anteriores' })).not.toBeInTheDocument();
         expect(pacientesDe('Hoy')).toEqual(['Sofía Ramos']);
+    });
+
+    // La consulta no se cancela al pedirlo: la cancela un administrador, si lo aprueba (docs/adr/0021).
+    it('al pedir la cancelación, la consulta sigue en la agenda, con «Cancelación pedida»', async () => {
+        const motivo = 'Tengo una cirugía de emergencia';
+        vi.mocked(appointmentsApi.pedirCancelacion).mockResolvedValue({ estado: 'PENDIENTE', motivo, respuesta: null });
+        const usuario = userEvent.setup();
+        dibujar([MANANA]);
+
+        const proximas = await screen.findByRole('list', { name: 'Próximos días' });
+        await usuario.click(within(proximas).getByRole('button', { name: 'Pedir cancelación' }));
+        await usuario.type(within(proximas).getByRole('textbox'), motivo);
+        await usuario.click(within(proximas).getByRole('button', { name: 'Pedir cancelación' }));
+
+        expect(appointmentsApi.pedirCancelacion).toHaveBeenCalledWith(4, motivo);
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Se pidió la cancelación de la consulta de Carlos Díaz'
+        );
+        expect(pacientesDe('Próximos días')).toEqual(['Carlos Díaz']);
+        expect(within(proximas).getByText('Cancelación pedida')).toBeInTheDocument();
+        expect(within(proximas).queryByRole('button', { name: 'Pedir cancelación' })).not.toBeInTheDocument();
     });
 });

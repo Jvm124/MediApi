@@ -1,6 +1,7 @@
 import axiosClient from './axiosClient';
 import type {
     Appointment,
+    CancelacionPedida,
     MedicoAppointment,
     MotivoCancelamiento,
     NewAppointmentRequest,
@@ -33,6 +34,13 @@ export const appointmentsApi = {
     // consulta (docs/adr/0020).
     marcarNoAsistio: async (id: number): Promise<void> => {
         await axiosClient.post(`/consultas/${id}/no-asistio`, {});
+    },
+
+    // El médico no cancela: pide la cancelación con su motivo, y un administrador la aprueba o la rechaza
+    // (docs/adr/0021). Responde cómo quedó el pedido, para mostrarlo en la tarjeta.
+    pedirCancelacion: async (id: number, motivo: string): Promise<CancelacionPedida> => {
+        const { data } = await axiosClient.post<CancelacionPedida>(`/consultas/${id}/pedir-cancelacion`, { motivo });
+        return data;
     },
 
     // --- Recepción ---

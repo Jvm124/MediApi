@@ -10,6 +10,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: vi.fn() }));
 vi.mock('@/pages/MedicoDashboardPage', () => ({ default: () => 'Panel del médico' }));
 vi.mock('@/pages/DashboardPage', () => ({ default: () => 'Panel del paciente' }));
 vi.mock('@/pages/PacientePerfilPage', () => ({ default: () => 'Perfil del paciente' }));
+vi.mock('@/pages/AdminCancelacionesPage', () => ({ default: () => 'Pedidos de cancelación' }));
 
 const MEDICO = cuenta('MEDICO', 'Martín Aguirre');
 
@@ -60,6 +61,19 @@ describe('AppRoutes', () => {
 
         expect(await screen.findByRole('heading', { name: '403' })).toBeInTheDocument();
         expect(screen.queryByText('Perfil del paciente')).not.toBeInTheDocument();
+    });
+
+    // Los pedidos de cancelación de los médicos los responde el administrador (docs/adr/0021).
+    it('el administrador abre los pedidos de cancelación en /admin/cancelaciones, y un médico no', async () => {
+        vi.mocked(useAuth).mockReturnValue(sesion(cuenta('ADMINISTRADOR')));
+        const { unmount } = render(app('/admin/cancelaciones'));
+        expect(await screen.findByText('Pedidos de cancelación')).toBeInTheDocument();
+        unmount();
+
+        vi.mocked(useAuth).mockReturnValue(sesion(MEDICO));
+        render(app('/admin/cancelaciones'));
+        expect(await screen.findByRole('heading', { name: '403' })).toBeInTheDocument();
+        expect(screen.queryByText('Pedidos de cancelación')).not.toBeInTheDocument();
     });
 
     it('activar la cuenta sigue abierto con sesión: al terminar, inicia sesión y muestra el correo', () => {
