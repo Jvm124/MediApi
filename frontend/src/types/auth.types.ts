@@ -29,6 +29,8 @@ export interface DatosDireccion {
 export interface RegisterRequest {
     nombreCompleto: string;
     dni: string;
+    // AAAA-MM-DD, como la da el calendario (docs/adr/0019).
+    fechaNacimiento: string;
     telefono: string;
     email: string;
     password: string;

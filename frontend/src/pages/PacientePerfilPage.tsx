@@ -7,10 +7,12 @@ import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import CamposDireccion from '@/components/ui/CamposDireccion';
 import Dato from '@/components/ui/Dato';
+import CompletarFechaDeNacimiento from '@/components/dashboard/CompletarFechaDeNacimiento';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import { pacientesApi } from '@/api/pacientesApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { diaParaLeer } from '@/utils/dias';
 import { direccionDelFormulario } from '@/schemas/direccionSchema';
 import { perfilPacienteSchema, type PerfilPacienteFormData } from '@/schemas/perfilPacienteSchema';
 import type { PacienteDetalle } from '@/types/paciente.types';
@@ -23,12 +25,14 @@ const valoresDelFormulario = (ficha: PacienteDetalle): PerfilPacienteFormData =>
 });
 
 // «Mi perfil» del paciente (docs/adr/0017): ve su nombre, su DNI y su correo, y corrige su teléfono y su dirección.
-// El nombre va con el DNI, y el correo es con el que entra: los tres solo se leen.
+// El nombre va con el DNI, y el correo es con el que entra: los tres solo se leen. La fecha de nacimiento también;
+// quien se registró antes de que se pidiera la completa aquí, una sola vez (docs/adr/0019).
 const PacientePerfilPage = () => {
     const [ficha, setFicha] = useState<PacienteDetalle | null>(null);
     const [loadError, setLoadError] = useState('');
     const [formError, setFormError] = useState('');
     const [formOk, setFormOk] = useState('');
+    const [fechaOk, setFechaOk] = useState('');
 
     // El formulario entero va al FormProvider de la dirección: CamposDireccion toma de ahí register y los errores.
     const formulario = useForm<PerfilPacienteFormData>({ resolver: zodResolver(perfilPacienteSchema) });
@@ -74,7 +78,24 @@ const PacientePerfilPage = () => {
                         <Dato titulo="Nombre" valor={ficha.nombre} />
                         <Dato titulo="DNI" valor={ficha.documento} />
                         <Dato titulo="Correo" valor={ficha.email} />
+                        {ficha.fechaNacimiento && (
+                            <Dato titulo="Fecha de nacimiento" valor={diaParaLeer(ficha.fechaNacimiento)} />
+                        )}
                     </dl>
+
+                    {!ficha.fechaNacimiento && (
+                        <CompletarFechaDeNacimiento
+                            onCompletada={(fichaConFecha) => {
+                                setFicha(fichaConFecha);
+                                setFechaOk('Tu fecha de nacimiento se guardó');
+                            }}
+                        />
+                    )}
+                    {/* Como el aviso de abajo, la caja está antes que el aviso, para que el lector de pantalla lo lea:
+                        desde que se pide la fecha. A quien ya la tenía no se le pide, y no hace falta. */}
+                    {(!ficha.fechaNacimiento || fechaOk) && (
+                        <div role="status">{fechaOk && <p className="mb-6 text-green-700 text-sm">{fechaOk}</p>}</div>
+                    )}
 
                     <p className="text-sm text-gray-500 mb-4">Puedes cambiar tu teléfono y tu dirección.</p>
                     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 md:grid-cols-2" noValidate>

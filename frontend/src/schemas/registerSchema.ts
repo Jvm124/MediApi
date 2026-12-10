@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { contraseniaSegura } from '@/schemas/contraseniaSchema';
 import { direccionSchema } from '@/schemas/direccionSchema';
-import { celular, correo, dni, nombreCompleto } from '@/schemas/datosPersonalesSchema';
+import { celular, correo, dni, fechaDeNacimiento, nombreCompleto } from '@/schemas/datosPersonalesSchema';
 
 export const registerSchema = z
     .object({
         nombreCompleto,
         dni,
+        fechaNacimiento: fechaDeNacimiento,
         telefono: celular,
         email: correo,
         password: contraseniaSegura,

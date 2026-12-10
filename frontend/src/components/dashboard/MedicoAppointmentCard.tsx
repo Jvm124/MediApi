@@ -11,6 +11,12 @@ interface Props {
     atendiendo: boolean;
 }
 
+// La edad para leer: «36 años», «1 año», y «menos de 1 año» para un bebé.
+const edadParaLeer = (edad: number) => {
+    if (edad === 0) return 'menos de 1 año';
+    return edad === 1 ? '1 año' : `${edad} años`;
+};
+
 const MedicoAppointmentCard = ({ appointment, ahora, onAtender, atendiendo }: Props) => {
     const { fecha, hora } = formatFecha(appointment.fecha);
     // Como en el backend (BUG-10), solo se marca como atendida desde su hora. La fecha llega sin zona horaria y el
@@ -20,7 +26,13 @@ const MedicoAppointmentCard = ({ appointment, ahora, onAtender, atendiendo }: Pr
     return (
         <Card className="p-4 flex items-center justify-between gap-4">
             <div>
-                <h3 className="font-semibold text-gray-900">{appointment.pacienteNombre}</h3>
+                <h3 className="font-semibold text-gray-900">
+                    {appointment.pacienteNombre}
+                    {/* La edad, si se sabe (docs/adr/0019): el médico ve la edad, no la fecha de nacimiento. */}
+                    {typeof appointment.pacienteEdad === 'number' && (
+                        <span className="font-normal text-gray-500">, {edadParaLeer(appointment.pacienteEdad)}</span>
+                    )}
+                </h3>
                 <p className="text-sm text-gray-500">{fecha} · {hora}</p>
             </div>
 

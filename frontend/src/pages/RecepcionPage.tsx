@@ -15,6 +15,8 @@ import CorregirCorreoDialog from '@/components/dashboard/CorregirCorreoDialog';
 import { pacientesApi } from '@/api/pacientesApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { altaMostradorSchema, type AltaMostradorFormData } from '@/schemas/altaMostradorSchema';
+import { PRIMER_DIA_DE_NACIMIENTO } from '@/schemas/datosPersonalesSchema';
+import { hoy } from '@/utils/dias';
 import type { Page } from '@/types/usuario.types';
 import type { PacienteDetalle, PacienteLista } from '@/types/paciente.types';
 
@@ -26,6 +28,7 @@ const nav: NavItem[] = [{ label: 'Pacientes', to: '/recepcion', icon: Users }];
 const FORMULARIO_VACIO: AltaMostradorFormData = {
     nombre: '',
     documento: '',
+    fechaNacimiento: '',
     telefono: '',
     email: '',
     direccion: { calle: '', numero: '', complemento: '', barrio: '', ciudad: '', codigo_postal: '', estado: '' },
@@ -320,6 +323,15 @@ const RecepcionPage = () => {
                             inputMode="numeric"
                             {...register('documento')}
                             error={errors.documento?.message}
+                        />
+                        {/* El calendario no muestra un placeholder, así que este campo lleva su nombre arriba. */}
+                        <Input
+                            type="date"
+                            label="Fecha de nacimiento"
+                            min={PRIMER_DIA_DE_NACIMIENTO}
+                            max={hoy()}
+                            {...register('fechaNacimiento')}
+                            error={errors.fechaNacimiento?.message}
                         />
                         <Input
                             placeholder="Teléfono"

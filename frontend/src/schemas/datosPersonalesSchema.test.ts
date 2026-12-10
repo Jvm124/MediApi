@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import { celular, correo, dni, nombreCompleto } from '@/schemas/datosPersonalesSchema';
+import { celular, correo, dni, fechaDeNacimiento, nombreCompleto } from '@/schemas/datosPersonalesSchema';
 import { registerSchema } from '@/schemas/registerSchema';
 import { altaMostradorSchema } from '@/schemas/altaMostradorSchema';
 import { registrarMedicoSchema } from '@/schemas/registrarMedicoSchema';
 import { registrarUsuarioSchema } from '@/schemas/registrarUsuarioSchema';
-import { perfilPacienteSchema } from '@/schemas/perfilPacienteSchema';
+import { completarFechaDeNacimientoSchema, perfilPacienteSchema } from '@/schemas/perfilPacienteSchema';
 import { perfilMedicoSchema } from '@/schemas/perfilMedicoSchema';
 
 // El primer aviso de un valor, el que muestra el formulario, o undefined si el valor es válido.
@@ -37,6 +37,38 @@ describe('datosPersonalesSchema', () => {
         expect(avisoDe(correo, 'luis@ejemplo.com')).toBeUndefined();
         expect(avisoDe(correo, 'luis')).toBe('Correo inválido');
         expect(avisoDe(correo, `${'a'.repeat(90)}@ejemplo.com`)).toBe('Máximo 100 caracteres');
+    });
+});
+
+// La fecha de nacimiento (ADR 0019), con la regla de @FechaDeNacimiento en el backend: desde 1900 hasta hoy. El reloj
+// de las pruebas marca el jueves 10 de diciembre de 2026 a las 9:00, en la hora local: así da lo mismo cuándo se
+// ejecuten.
+describe('fechaDeNacimiento', () => {
+    // toFake: ['Date'] solo cambia la fecha y la hora; los temporizadores siguen siendo los de verdad.
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(2026, 11, 10, 9, 0));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it.each(['1900-01-01', '1990-03-12', '2024-02-29', '2026-12-10'])('acepta el %s', (dia) => {
+        expect(avisoDe(fechaDeNacimiento, dia)).toBeUndefined();
+    });
+
+    // Un solo aviso por fecha, el que corresponde: cada regla corta la revisión.
+    it.each([
+        ['', 'La fecha de nacimiento es obligatoria'],
+        [undefined, 'La fecha de nacimiento es obligatoria'],
+        ['1990-02-30', 'Esa fecha no es válida'],
+        ['2026-02-29', 'Esa fecha no es válida'],
+        ['121231-03-12', 'Esa fecha no es válida'],
+        ['1899-12-31', 'No puede ser antes de 1900'],
+        ['2026-12-11', 'No puede ser una fecha futura'],
+    ])('rechaza «%s»: %s', (dia, aviso) => {
+        expect(fechaDeNacimiento.safeParse(dia).error?.issues.map((issue) => issue.message)).toEqual([aviso]);
     });
 });
 
@@ -76,6 +108,20 @@ describe('todos los formularios avisan lo mismo', () => {
         ['el alta de usuarios', registrarUsuarioSchema, 'correo'],
     ])('%s: el correo', (_, esquema, campo) => {
         expect(avisoDelCampo(esquema, { [campo]: MAL.correo }, campo)).toBe('Correo inválido');
+    });
+
+    // El registro web, el alta por mostrador y «Mi perfil», para quien se registró antes de que se pidiera.
+    it.each([
+        ['el registro', registerSchema],
+        ['el alta por mostrador', altaMostradorSchema],
+        ['completar la fecha en «Mi perfil»', completarFechaDeNacimientoSchema],
+    ])('%s: la fecha de nacimiento', (_, esquema) => {
+        expect(avisoDelCampo(esquema, { fechaNacimiento: '' }, 'fechaNacimiento')).toBe(
+            'La fecha de nacimiento es obligatoria'
+        );
+        expect(avisoDelCampo(esquema, { fechaNacimiento: '1899-12-31' }, 'fechaNacimiento')).toBe(
+            'No puede ser antes de 1900'
+        );
     });
 
     it('el alta de médicos pide elegir una especialidad', () => {
