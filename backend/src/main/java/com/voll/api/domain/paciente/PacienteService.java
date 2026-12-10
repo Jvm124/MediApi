@@ -144,13 +144,26 @@ public class PacienteService {
         return new DatosDetallePaciente(paciente);
     }
 
-    // La lista de recepción. Cada paciente dice si ya tiene cuenta web, para no ofrecerle el código de activación a
-    // quien ya puede entrar. Las cuentas de toda la página se buscan en una sola consulta.
-    public Page<DatosListaPaciente> listar(Pageable paginacion) {
-        var pacientes = pacienteRepository.findAllByActivoTrue(paginacion);
+    // La lista de recepción, con su búsqueda (docs/adr/0018). Cada paciente dice si ya tiene cuenta web, para no
+    // ofrecerle el código de activación a quien ya puede entrar. Las cuentas de toda la página se buscan en una sola
+    // consulta.
+    public Page<DatosListaPaciente> listar(String buscar, Pageable paginacion) {
+        var pacientes = buscarPacientes(buscar == null ? "" : buscar.strip(), paginacion);
         var ids = pacientes.map(Paciente::getId).toList();
         var conCuenta = ids.isEmpty() ? Set.<Long>of() : usuarioRepository.idsDePacientesConCuenta(ids);
         return pacientes.map(paciente -> new DatosListaPaciente(paciente, conCuenta.contains(paciente.getId())));
+    }
+
+    // Sin texto, todos los activos. Si son solo números, es el comienzo de un DNI: «4123» encuentra 41234567. Si no,
+    // es una parte del nombre: «pere» encuentra a «Luis Pérez».
+    private Page<Paciente> buscarPacientes(String texto, Pageable paginacion) {
+        if (texto.isEmpty()) {
+            return pacienteRepository.findAllByActivoTrue(paginacion);
+        }
+        if (texto.matches("[0-9]+")) {
+            return pacienteRepository.findAllByActivoTrueAndDocumentoStartingWith(texto, paginacion);
+        }
+        return pacienteRepository.findAllByActivoTrueAndNombreContainingIgnoreCase(texto, paginacion);
     }
 
     public DatosDetallePaciente detallar(Long id) {
@@ -167,6 +180,14 @@ public class PacienteService {
     public DatosDetallePaciente actualizarPerfil(DatosActualizarPaciente datos, Usuario usuarioLogueado) {
         var paciente = buscarActivo(idPacienteDelToken(usuarioLogueado));
         paciente.actualizarInformacionesPaciente(datos);
+        return new DatosDetallePaciente(paciente);
+    }
+
+    // 7) Si se registró antes de que se pidiera, completa su fecha de nacimiento, una sola vez (docs/adr/0019).
+    @Transactional
+    public DatosDetallePaciente completarFechaDeNacimiento(DatosFechaDeNacimiento datos, Usuario usuarioLogueado) {
+        var paciente = buscarActivo(idPacienteDelToken(usuarioLogueado));
+        paciente.completarFechaDeNacimiento(datos.fechaNacimiento());
         return new DatosDetallePaciente(paciente);
     }
 

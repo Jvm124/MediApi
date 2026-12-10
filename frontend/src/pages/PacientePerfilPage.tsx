@@ -6,40 +6,33 @@ import { NAV_PACIENTE } from '@/components/dashboard/navPaciente';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import CamposDireccion from '@/components/ui/CamposDireccion';
+import Dato from '@/components/ui/Dato';
+import CompletarFechaDeNacimiento from '@/components/dashboard/CompletarFechaDeNacimiento';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import { pacientesApi } from '@/api/pacientesApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { diaParaLeer } from '@/utils/dias';
+import { direccionDelFormulario } from '@/schemas/direccionSchema';
 import { perfilPacienteSchema, type PerfilPacienteFormData } from '@/schemas/perfilPacienteSchema';
 import type { PacienteDetalle } from '@/types/paciente.types';
 
 // Lo que muestra el formulario al abrir: el teléfono y la dirección de la ficha. La tabla (V2) deja guardar el
-// teléfono, el número y el complemento en null, y el backend los manda así. El formulario necesita texto: con un
-// null, zod rechazaría un campo que se ve vacío.
+// teléfono en null, como el número y el complemento, y el formulario necesita texto (direccionDelFormulario).
 const valoresDelFormulario = (ficha: PacienteDetalle): PerfilPacienteFormData => ({
     telefono: ficha.telefono ?? '',
-    direccion: {
-        ...ficha.direccion,
-        numero: ficha.direccion.numero ?? '',
-        complemento: ficha.direccion.complemento ?? '',
-    },
+    direccion: direccionDelFormulario(ficha.direccion),
 });
 
-// Un dato de la ficha que el paciente ve, pero no cambia desde aquí.
-const Dato = ({ titulo, valor }: { titulo: string; valor: string }) => (
-    <div>
-        <dt className="text-xs font-semibold text-gray-500">{titulo}</dt>
-        <dd className="mt-1 text-sm text-gray-900 break-words">{valor}</dd>
-    </div>
-);
-
 // «Mi perfil» del paciente (docs/adr/0017): ve su nombre, su DNI y su correo, y corrige su teléfono y su dirección.
-// El nombre va con el DNI, y el correo es con el que entra: los tres solo se leen.
+// El nombre va con el DNI, y el correo es con el que entra: los tres solo se leen. La fecha de nacimiento también;
+// quien se registró antes de que se pidiera la completa aquí, una sola vez (docs/adr/0019).
 const PacientePerfilPage = () => {
     const [ficha, setFicha] = useState<PacienteDetalle | null>(null);
     const [loadError, setLoadError] = useState('');
     const [formError, setFormError] = useState('');
     const [formOk, setFormOk] = useState('');
+    const [fechaOk, setFechaOk] = useState('');
 
     // El formulario entero va al FormProvider de la dirección: CamposDireccion toma de ahí register y los errores.
     const formulario = useForm<PerfilPacienteFormData>({ resolver: zodResolver(perfilPacienteSchema) });
@@ -85,13 +78,31 @@ const PacientePerfilPage = () => {
                         <Dato titulo="Nombre" valor={ficha.nombre} />
                         <Dato titulo="DNI" valor={ficha.documento} />
                         <Dato titulo="Correo" valor={ficha.email} />
+                        {ficha.fechaNacimiento && (
+                            <Dato titulo="Fecha de nacimiento" valor={diaParaLeer(ficha.fechaNacimiento)} />
+                        )}
                     </dl>
+
+                    {!ficha.fechaNacimiento && (
+                        <CompletarFechaDeNacimiento
+                            onCompletada={(fichaConFecha) => {
+                                setFicha(fichaConFecha);
+                                setFechaOk('Tu fecha de nacimiento se guardó');
+                            }}
+                        />
+                    )}
+                    {/* Como el aviso de abajo, la caja está antes que el aviso, para que el lector de pantalla lo lea:
+                        desde que se pide la fecha. A quien ya la tenía no se le pide, y no hace falta. */}
+                    {(!ficha.fechaNacimiento || fechaOk) && (
+                        <div role="status">{fechaOk && <p className="mb-6 text-green-700 text-sm">{fechaOk}</p>}</div>
+                    )}
 
                     <p className="text-sm text-gray-500 mb-4">Puedes cambiar tu teléfono y tu dirección.</p>
                     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 md:grid-cols-2" noValidate>
                         <div className="md:col-span-2">
+                            {/* Con los datos cargados, el nombre de cada campo va arriba (CamposDireccion). */}
                             <Input
-                                placeholder="Teléfono"
+                                label="Teléfono"
                                 maxLength={9}
                                 inputMode="numeric"
                                 {...register('telefono')}
@@ -101,7 +112,7 @@ const PacientePerfilPage = () => {
 
                         <div className="md:col-span-2 pt-2 text-sm font-semibold text-gray-500">Dirección</div>
                         <FormProvider {...formulario}>
-                            <CamposDireccion />
+                            <CamposDireccion conEtiquetas />
                         </FormProvider>
 
                         {formError && (

@@ -1,6 +1,7 @@
 import axiosClient from './axiosClient';
 import type {
     Appointment,
+    CancelacionPedida,
     MedicoAppointment,
     MotivoCancelamiento,
     NewAppointmentRequest,
@@ -24,9 +25,22 @@ export const appointmentsApi = {
         return data;
     },
 
-    // No dependemos del cuerpo de respuesta: tras atender, la página re-consulta.
+    // No se usa el cuerpo de la respuesta: tras atender, la página quita la consulta de la agenda.
     atender: async (id: number): Promise<void> => {
         await axiosClient.post(`/consultas/${id}/atender`, {});
+    },
+
+    // «No asistió»: un POST, como atender. El backend revisa que hayan pasado 30 minutos desde la hora de la
+    // consulta (docs/adr/0020).
+    marcarNoAsistio: async (id: number): Promise<void> => {
+        await axiosClient.post(`/consultas/${id}/no-asistio`, {});
+    },
+
+    // El médico no cancela: pide la cancelación con su motivo, y un administrador la aprueba o la rechaza
+    // (docs/adr/0021). Responde cómo quedó el pedido, para mostrarlo en la tarjeta.
+    pedirCancelacion: async (id: number, motivo: string): Promise<CancelacionPedida> => {
+        const { data } = await axiosClient.post<CancelacionPedida>(`/consultas/${id}/pedir-cancelacion`, { motivo });
+        return data;
     },
 
     // --- Recepción ---

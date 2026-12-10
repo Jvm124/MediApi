@@ -73,8 +73,8 @@ const TermsPage = () => {
                                 Para crearla debes ser mayor de edad. <Falta>Cómo se registra a un menor de edad</Falta>
                             </li>
                             <li>
-                                Los datos que das deben ser verdaderos y tuyos: tu nombre, tu DNI, tu correo y tu
-                                teléfono.
+                                Los datos que das deben ser verdaderos y tuyos: tu nombre, tu DNI, tu fecha de
+                                nacimiento, tu correo y tu teléfono.
                             </li>
                             <li>
                                 Tu contraseña es secreta: no la compartas. Si crees que otra persona la conoce, avisa a
@@ -95,10 +95,22 @@ const TermsPage = () => {
                                 30 minutos de anticipación. No puedes tener dos citas de la misma especialidad el mismo
                                 día.
                             </li>
-                            <li>Para cancelar una cita, pídelo en recepción, con al menos 24 horas de anticipación.</li>
                             <li>
-                                Si un médico deja de atender en la clínica, sus citas programadas se cancelan, y en
-                                MediApi las verás como canceladas.{' '}
+                                Puedes cancelar una cita desde «Mis citas» o en recepción, con al menos 24 horas de
+                                anticipación. Una cita cancelada deja de aparecer en «Mis citas».
+                            </li>
+                            <li>
+                                Si no llegas a tu cita, tu médico puede registrar que no asististe, desde 30 minutos
+                                después de su hora.
+                            </li>
+                            <li>
+                                Tu médico no cancela tus citas por su cuenta: si no puede atenderte, pide la
+                                cancelación con su motivo, y la administración de la clínica decide. Si la aprueba, la
+                                clínica te avisa por teléfono.
+                            </li>
+                            <li>
+                                Si un médico deja de atender en la clínica, sus citas programadas se cancelan y dejan de
+                                aparecer en «Mis citas».{' '}
                                 <Falta>Cómo avisa la clínica para reprogramarlas</Falta>
                             </li>
                         </Lista>
@@ -149,16 +161,16 @@ const TermsPage = () => {
                     <Apartado titulo="2. Qué datos guarda MediApi">
                         <Lista>
                             <li>
-                                Tus datos de identificación y de contacto: nombre completo, DNI, correo, teléfono y
-                                dirección.
+                                Tus datos de identificación y de contacto: nombre completo, DNI, fecha de nacimiento,
+                                correo, teléfono y dirección.
                             </li>
                             <li>
                                 Tu cuenta: tu correo y tu contraseña. La contraseña se guarda cifrada, de una forma que
                                 nadie puede leer, ni siquiera la clínica.
                             </li>
                             <li>
-                                Tus citas: con qué médico y de qué especialidad, la fecha y la hora, y si se atendió o
-                                se canceló, y por qué.
+                                Tus citas: con qué médico y de qué especialidad, la fecha y la hora, y si se atendió,
+                                si no asististe o si se canceló, y por qué.
                             </li>
                         </Lista>
                         <p>
@@ -171,10 +183,13 @@ const TermsPage = () => {
                     <Apartado titulo="3. Para qué los usa">
                         <Lista>
                             <li>Para crear y mantener tu cuenta.</li>
-                            <li>Para reservar, mostrar y cancelar tus citas.</li>
                             <li>
-                                Para que tu médico vea en su agenda tu nombre y la hora de tu cita, y para que recepción
-                                pueda reservar o cancelar citas por ti.
+                                Para reservar, mostrar y cancelar tus citas, y para avisarte por teléfono si la clínica
+                                cancela una.
+                            </li>
+                            <li>
+                                Para que tu médico vea en su agenda tu nombre, tu edad y la hora de tu cita, y para que
+                                recepción pueda reservar o cancelar citas por ti.
                             </li>
                             <li>
                                 Para cuidar la seguridad: por ejemplo, el inicio de sesión se bloquea un rato después de
@@ -198,8 +213,9 @@ const TermsPage = () => {
                         <Lista>
                             <li>
                                 El personal de la clínica, solo lo que necesita para su trabajo: recepción ve tus datos
-                                de contacto y tus citas; tu médico, tu nombre y las citas que tienes con él o con ella;
-                                y quien administra MediApi, las cuentas.
+                                de identificación y de contacto, y tus citas; tu médico, tu nombre, tu edad y las citas
+                                que tienes con él o con ella; y quien administra MediApi, las cuentas y, si tu médico
+                                pide cancelar una de tus citas, esa cita, tu nombre y tu teléfono, para avisarte.
                             </li>
                             <li>
                                 La empresa que guarda los datos en sus servidores: <Falta>nombre y país</Falta>. Si los

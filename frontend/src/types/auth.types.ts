@@ -17,8 +17,9 @@ export interface LoginRequest {
 
 export interface DatosDireccion {
     calle: string;
-    numero?: string;
-    complemento?: string;
+    // Opcionales: el backend los manda en null si no se guardaron.
+    numero?: string | null;
+    complemento?: string | null;
     barrio: string;
     ciudad: string;
     codigo_postal: string;
@@ -28,6 +29,8 @@ export interface DatosDireccion {
 export interface RegisterRequest {
     nombreCompleto: string;
     dni: string;
+    // AAAA-MM-DD, como la da el calendario (docs/adr/0019).
+    fechaNacimiento: string;
     telefono: string;
     email: string;
     password: string;

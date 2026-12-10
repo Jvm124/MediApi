@@ -24,5 +24,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Las pruebas corren con la hora de Lima, como la clínica, en tu PC y en el CI, que usa la hora UTC. Así, una fecha
+    // leída en UTC por error, que en Lima ya es otro día desde las 7 de la noche, falla también en el CI.
+    env: { TZ: 'America/Lima' },
   },
 });

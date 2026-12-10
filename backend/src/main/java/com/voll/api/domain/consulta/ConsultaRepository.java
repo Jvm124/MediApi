@@ -14,6 +14,10 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long> {
     // cancelada ya no ocupa el horario del médico (BUG-01).
     boolean existsByMedicoIdAndFechaAndEstado(Long idMedico, LocalDateTime fecha, EstadoConsulta estado);
 
+    // Si el médico tiene alguna consulta con ese estado, sea cual sea su fecha. Al editar un médico se pasa
+    // PROGRAMADA: con consultas programadas, su especialidad no cambia (docs/adr/0022).
+    boolean existsByMedicoIdAndEstado(Long idMedico, EstadoConsulta estado);
+
     @Query("""
             SELECT COUNT(c) > 0 FROM Consulta c
             WHERE c.paciente.id = :idPaciente

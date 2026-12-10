@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Users, Stethoscope } from 'lucide-react';
-import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
+import DashboardLayout from '@/components/dashboard/DashboardLayout';
+import { NAV_ADMIN } from '@/components/dashboard/navAdmin';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import PasswordInput from '@/components/ui/PasswordInput';
@@ -20,11 +21,6 @@ import {
 } from '@/schemas/registrarMedicoSchema';
 import type { Page } from '@/types/usuario.types';
 import type { MedicoLista } from '@/types/medico.types';
-
-const nav: NavItem[] = [
-    { label: 'Usuarios', to: '/admin', icon: Users },
-    { label: 'Médicos', to: '/admin/medicos', icon: Stethoscope },
-];
 
 // El formulario vacío, con la especialidad sin elegir. Se le pasa a reset() a propósito, como en el alta de
 // usuarios: sin valores, reset() vacía los campos con el form.reset() del navegador, que React no ve, y si luego
@@ -49,6 +45,28 @@ const pedirPagina = async (pagina: number): Promise<Page<MedicoLista>> => {
     }
     return page;
 };
+
+// Lo que se hace con cada médico de la lista, en la tabla y en las tarjetas: corregir sus datos (docs/adr/0022) o
+// darlo de baja. El enlace lleva el nombre del médico, para que el lector de pantalla diga a quién edita.
+interface AccionesProps {
+    medico: MedicoLista;
+    onDarDeBaja: (medico: MedicoLista) => void;
+}
+
+const AccionesDelMedico = ({ medico, onDarDeBaja }: AccionesProps) => (
+    <div className="flex justify-end gap-4">
+        <Link
+            to={`/admin/medicos/${medico.id}`}
+            aria-label={`Editar a ${medico.nombre}`}
+            className="text-sm font-medium text-primary hover:underline"
+        >
+            Editar
+        </Link>
+        <button onClick={() => onDarDeBaja(medico)} className="text-sm font-medium text-red-500 hover:underline">
+            Dar de baja
+        </button>
+    </div>
+);
 
 const AdminMedicosPage = () => {
     const [medicos, setMedicos] = useState<Page<MedicoLista> | null>(null);
@@ -123,14 +141,20 @@ const AdminMedicosPage = () => {
     };
 
     return (
-        <DashboardLayout title="Médicos" navItems={nav}>
+        <DashboardLayout title="Médicos" navItems={NAV_ADMIN}>
             <div className="space-y-6">
                 <Card className="p-6">
                     <h2 className="text-lg font-semibold mb-4">Registrar médico</h2>
                     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 md:grid-cols-2" noValidate>
-                        <Input placeholder="Nombre" {...register('nombre')} error={errors.nombre?.message} />
+                        {/* Los mismos campos y avisos que el registro de pacientes (datosPersonalesSchema). */}
+                        <Input
+                            placeholder="Nombre completo"
+                            {...register('nombre')}
+                            error={errors.nombre?.message}
+                        />
                         <div>
                             <select
+                                aria-label="Especialidad"
                                 {...register('especialidad')}
                                 className={`input-field ${errors.especialidad ? 'border-red-500' : ''}`}
                             >
@@ -144,14 +168,31 @@ const AdminMedicosPage = () => {
                             {errors.especialidad && <p className="text-red-500 text-xs mt-1">{errors.especialidad.message}</p>}
                         </div>
 
-                        <Input type="email" placeholder="Correo" {...register('email')} error={errors.email?.message} />
+                        <Input
+                            type="email"
+                            placeholder="Correo electrónico"
+                            {...register('email')}
+                            error={errors.email?.message}
+                        />
                         <PasswordInput
                             placeholder="Contraseña"
                             {...register('contrasenia')}
                             error={errors.contrasenia?.message}
                         />
-                        <Input placeholder="Teléfono" {...register('telefono')} error={errors.telefono?.message} />
-                        <Input placeholder="Documento (DNI)" {...register('documento')} error={errors.documento?.message} />
+                        <Input
+                            placeholder="Teléfono"
+                            maxLength={9}
+                            inputMode="numeric"
+                            {...register('telefono')}
+                            error={errors.telefono?.message}
+                        />
+                        <Input
+                            placeholder="DNI"
+                            maxLength={8}
+                            inputMode="numeric"
+                            {...register('documento')}
+                            error={errors.documento?.message}
+                        />
 
                         <div className="md:col-span-2 pt-2 text-sm font-semibold text-gray-500">Dirección</div>
                         <FormProvider {...formulario}>
@@ -197,7 +238,7 @@ const AdminMedicosPage = () => {
                                     <th className="py-2 pr-4 font-medium">Nombre</th>
                                     <th className="py-2 pr-4 font-medium">Especialidad</th>
                                     <th className="py-2 pr-4 font-medium">Documento</th>
-                                    <th className="py-2 text-right font-medium">Acción</th>
+                                    <th className="py-2 text-right font-medium">Acciones</th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -206,10 +247,8 @@ const AdminMedicosPage = () => {
                                         <td className="py-3 pr-4">{m.nombre}</td>
                                         <td className="py-3 pr-4">{ESPECIALIDAD_TEXTO[m.especialidad]}</td>
                                         <td className="py-3 pr-4">{m.documento}</td>
-                                        <td className="py-3 text-right">
-                                            <button onClick={() => eliminar(m)} className="text-sm font-medium text-red-500 hover:underline">
-                                                Dar de baja
-                                            </button>
+                                        <td className="py-3">
+                                            <AccionesDelMedico medico={m} onDarDeBaja={eliminar} />
                                         </td>
                                     </tr>
                                 ))}
@@ -226,10 +265,8 @@ const AdminMedicosPage = () => {
                                             </span>
                                         </div>
                                         <p className="text-sm text-gray-500">DNI {m.documento}</p>
-                                        <div className="text-right mt-2">
-                                            <button onClick={() => eliminar(m)} className="text-sm font-medium text-red-500 hover:underline">
-                                                Dar de baja
-                                            </button>
+                                        <div className="mt-2">
+                                            <AccionesDelMedico medico={m} onDarDeBaja={eliminar} />
                                         </div>
                                     </div>
                                 ))}
