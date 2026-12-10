@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { contraseniaSegura } from '@/schemas/contraseniaSchema';
+import { correo } from '@/schemas/datosPersonalesSchema';
 
 // El backend solo permite crear staff por este endpoint (rechaza MEDICO/PACIENTE),
 // así que el formulario solo ofrece esos dos roles.
 export const registrarUsuarioSchema = z.object({
-    correo: z.email('Correo inválido'),
+    correo,
     contrasenia: contraseniaSegura,
     // El select da un texto, y '' es «sin elegir»: así el formulario puede empezar vacío y volver a quedar vacío
     // después de un alta. Al validar, ese texto tiene que ser uno de los dos roles.

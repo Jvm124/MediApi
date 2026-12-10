@@ -2,7 +2,6 @@ package com.voll.api.domain.medico;
 
 import com.voll.api.domain.direccion.Direccion;
 import jakarta.persistence.*;
-import jakarta.validation.Valid;
 import lombok.*;
 
 @Table(name = "medicos")
@@ -38,19 +37,12 @@ public class Medico {
                 this.direccion = new Direccion(datos.direccion());
         }
 
-        public void actualizarInformacionesMedico(@Valid DatosActualizarMedico datos) {
-                if (datos.nombre() != null) {
-                        this.nombre = datos.nombre();
-                }
-                if (datos.telefono() != null) {
-                        this.telefono = datos.telefono();
-                }
-                if (datos.especialidad() != null) {
-                        this.especialidad = datos.especialidad();
-                }
-                if (datos.direccion() != null) {
-                        this.direccion.actualizarDireccion(datos.direccion());
-                }
+        // Lo que corrige el administrador (docs/adr/0022). Llega completo y validado (DatosActualizarMedico).
+        public void actualizar(DatosActualizarMedico datos) {
+                this.nombre = datos.nombre().strip();
+                this.telefono = datos.telefono();
+                this.especialidad = datos.especialidad();
+                this.direccion.actualizarDireccion(datos.direccion());
         }
 
         public void actualizarPerfil(DatosActualizarPerfilMedico datos) {

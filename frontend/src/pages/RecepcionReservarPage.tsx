@@ -12,7 +12,7 @@ import { pacientesApi } from '@/api/pacientesApi';
 import { medicosApi, type MedicoSelect } from '@/api/medicosApi';
 import { appointmentsApi } from '@/api/appointmentsApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
-import { formatFecha } from '@/utils/formatFecha';
+import { conQuienYCuando } from '@/utils/avisos';
 import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
 import {
     RESERVA_VACIA,
@@ -66,9 +66,7 @@ const RecepcionReservarPage = () => {
                 idPaciente: paciente.id,
                 fecha: data.fecha,
             });
-            const { fecha, hora } = formatFecha(consulta.fecha);
-            // Sin punto final: la hora ya termina con el de «a. m.» o «p. m.».
-            setFormOk(`Consulta reservada con ${consulta.medicoNombre} el ${fecha} a las ${hora}`);
+            setFormOk(`Consulta reservada ${conQuienYCuando(consulta)}`);
             reset(RESERVA_VACIA);
         } catch (err) {
             setFormError(getErrorMessage(err, 'No se pudo reservar la consulta'));
@@ -137,7 +135,12 @@ const RecepcionReservarPage = () => {
                                         {formError}
                                     </p>
                                 )}
-                                {formOk && <p className="text-green-600 text-sm">{formOk}</p>}
+                                {/* Con role="status", el lector de pantalla lee el aviso cuando aparece. La caja está
+                                    siempre, aunque vacía: si naciera junto con el aviso, algunos lectores no lo
+                                    leerían. */}
+                                <div role="status">
+                                    {formOk && <p className="text-green-700 text-sm">{formOk}</p>}
+                                </div>
 
                                 <Button type="submit" isLoading={isSubmitting} disabled={sinMedicos}>
                                     Reservar

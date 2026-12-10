@@ -2,8 +2,9 @@ export type Especialidad = 'ORTOPEDIA' | 'CARDIOLOGIA' | 'GINECOLOGIA' | 'DERMAT
 
 export interface Direccion {
     calle: string;
-    numero?: string;
-    complemento?: string;
+    // Opcionales: el backend los manda en null si no se guardaron.
+    numero?: string | null;
+    complemento?: string | null;
     barrio: string;
     ciudad: string;
     codigo_postal: string;
@@ -38,11 +39,13 @@ export interface NuevoMedicoRequest {
     direccion: Direccion;
 }
 
+// Lo que enviamos a PUT /medicos/{id} (DatosActualizarMedico): toda la ficha, menos el DNI y el correo, que van con
+// su identidad y con su cuenta (docs/adr/0022).
 export interface ActualizarMedicoRequest {
-    nombre?: string;
-    telefono?: string;
-    especialidad?: Especialidad;
-    direccion?: Direccion;
+    nombre: string;
+    telefono: string;
+    especialidad: Especialidad;
+    direccion: Direccion;
 }
 
 export interface ActualizarPerfilRequest {

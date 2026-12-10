@@ -12,40 +12,77 @@ import { direccionSchema } from '@/schemas/direccionSchema';
 const esquema = z.object({ direccion: direccionSchema });
 type Datos = z.infer<typeof esquema>;
 
-const Formulario = ({ onEnviar }: { onEnviar: (datos: Datos) => void }) => {
-    const formulario = useForm<Datos>({ resolver: zodResolver(esquema) });
+// Cómo se abre el formulario: con etiquetas o no, y con datos o vacío.
+interface Opciones {
+    conEtiquetas?: boolean;
+    valores?: Datos;
+}
+
+const Formulario = ({ onEnviar, conEtiquetas, valores }: Opciones & { onEnviar: (datos: Datos) => void }) => {
+    const formulario = useForm<Datos>({ resolver: zodResolver(esquema), defaultValues: valores });
     return (
         <form onSubmit={formulario.handleSubmit(onEnviar)} noValidate>
             <FormProvider {...formulario}>
-                <CamposDireccion />
+                <CamposDireccion conEtiquetas={conEtiquetas} />
             </FormProvider>
             <button type="submit">Enviar</button>
         </form>
     );
 };
 
-const dibujar = () => {
+const dibujar = (opciones: Opciones = {}) => {
     const onEnviar = vi.fn();
-    render(<Formulario onEnviar={onEnviar} />);
+    render(<Formulario onEnviar={onEnviar} {...opciones} />);
     return { onEnviar, usuario: userEvent.setup() };
 };
+
+// El nombre de cada campo, en orden.
+const NOMBRES = [
+    'Calle / Av.',
+    'Número (opcional)',
+    'Complemento (opcional)',
+    'Barrio / Distrito',
+    'Ciudad',
+    'Código postal',
+    'Departamento',
+];
 
 describe('CamposDireccion', () => {
     it('tiene los siete campos, con las etiquetas de Perú', () => {
         dibujar();
 
-        for (const etiqueta of [
-            'Calle / Av.',
-            'Número (opcional)',
-            'Complemento (opcional)',
-            'Barrio / Distrito',
-            'Ciudad',
-            'Código postal',
-            'Departamento',
-        ]) {
-            expect(screen.getByPlaceholderText(etiqueta)).toBeInTheDocument();
+        for (const nombre of NOMBRES) {
+            expect(screen.getByPlaceholderText(nombre)).toBeInTheDocument();
         }
         expect(screen.queryByPlaceholderText('Estado / Región')).not.toBeInTheDocument();
+        // En un formulario que se abre vacío, el placeholder basta: no hay etiquetas arriba.
+        expect(document.querySelectorAll('label')).toHaveLength(0);
+    });
+
+    // Los perfiles se abren con los datos cargados, y entonces no se ve ningún placeholder: sin las etiquetas, la
+    // ciudad y el departamento serían dos «Lima» sin nombre.
+    it('con etiquetas, cada campo lleva su nombre arriba, unido al campo', () => {
+        dibujar({
+            conEtiquetas: true,
+            valores: {
+                direccion: {
+                    calle: 'Av. Arequipa',
+                    numero: '1200',
+                    complemento: '',
+                    barrio: 'Miraflores',
+                    ciudad: 'Lima',
+                    codigo_postal: '15074',
+                    estado: 'Lima',
+                },
+            },
+        });
+
+        expect(screen.getByLabelText('Ciudad')).toHaveValue('Lima');
+        expect(screen.getByLabelText('Departamento')).toHaveValue('Lima');
+        for (const nombre of NOMBRES) {
+            // El nombre está una sola vez: arriba, y no repetido adentro como placeholder.
+            expect(screen.getByLabelText(nombre)).not.toHaveAttribute('placeholder');
+        }
     });
 
     it('el código postal admite 5 cifras y en el celular pide el teclado de números', () => {

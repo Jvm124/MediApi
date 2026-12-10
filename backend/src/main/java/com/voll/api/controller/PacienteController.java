@@ -82,11 +82,14 @@ public class PacienteController {
         return ResponseEntity.ok(pacienteService.corregirCorreo(id, datos));
     }
 
+    // La lista de recepción. Con ?buscar= se filtra: solo números, por el comienzo del DNI; con letras, por una parte
+    // del nombre (docs/adr/0018). Sin buscar, todos los pacientes activos.
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'RECEPCIONISTA')")
     public ResponseEntity<Page<DatosListaPaciente>> listarPacientes(
+            @RequestParam(required = false) String buscar,
             @PageableDefault(size = 10, sort = {"nombre"}) Pageable paginacion) {
-        return ResponseEntity.ok(pacienteService.listar(paginacion));
+        return ResponseEntity.ok(pacienteService.listar(buscar, paginacion));
     }
 
     @GetMapping("/{id}")
@@ -109,6 +112,15 @@ public class PacienteController {
     public ResponseEntity<DatosDetallePaciente> actualizarPerfil(
             @RequestBody @Valid DatosActualizarPaciente datos, @AuthenticationPrincipal Usuario usuarioLogueado) {
         return ResponseEntity.ok(pacienteService.actualizarPerfil(datos, usuarioLogueado));
+    }
+
+    // Un paciente registrado antes de que se pidiera completa su fecha de nacimiento, una sola vez (docs/adr/0019).
+    // Después ya no la cambia: va con su DNI, como su nombre.
+    @PutMapping("/me/fecha-nacimiento")
+    @PreAuthorize("hasRole('PACIENTE')")
+    public ResponseEntity<DatosDetallePaciente> completarFechaDeNacimiento(
+            @RequestBody @Valid DatosFechaDeNacimiento datos, @AuthenticationPrincipal Usuario usuarioLogueado) {
+        return ResponseEntity.ok(pacienteService.completarFechaDeNacimiento(datos, usuarioLogueado));
     }
 
     @DeleteMapping("/{id}")
