@@ -1,16 +1,7 @@
 import { z } from 'zod';
 import { contraseniaSegura } from '@/schemas/contraseniaSchema';
+import { direccionSchema } from '@/schemas/direccionSchema';
 import { ESPECIALIDADES } from '@/utils/especialidades';
-
-const direccionSchema = z.object({
-    calle: z.string().min(1, 'Requerido'),
-    numero: z.string().optional(),
-    complemento: z.string().optional(),
-    barrio: z.string().min(1, 'Requerido'),
-    ciudad: z.string().min(1, 'Requerido'),
-    codigo_postal: z.string().regex(/^\d{5}$/, '5 dígitos'),
-    estado: z.string().min(1, 'Requerido'),
-});
 
 export const registrarMedicoSchema = z.object({
     nombre: z.string().min(1, 'Requerido'),

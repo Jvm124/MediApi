@@ -1,17 +1,8 @@
 import { z } from 'zod';
+import { direccionSchema } from '@/schemas/direccionSchema';
 
 // Alta por mostrador (POST /pacientes/registro-staff). Las reglas y los mensajes son los del registro de
 // pacientes (registerSchema), sin contraseña ni términos: este paciente no tiene cuenta web.
-const direccionSchema = z.object({
-    calle: z.string().min(1, 'La calle es obligatoria'),
-    numero: z.string().optional(),
-    complemento: z.string().optional(),
-    barrio: z.string().min(1, 'El barrio/distrito es obligatorio'),
-    ciudad: z.string().min(1, 'La ciudad es obligatoria'),
-    codigo_postal: z.string().regex(/^\d{5}$/, 'Código postal de 5 dígitos'),
-    estado: z.string().min(1, 'El departamento es obligatorio'),
-});
-
 export const altaMostradorSchema = z.object({
     nombre: z
         .string()
