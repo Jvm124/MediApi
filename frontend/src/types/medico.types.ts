@@ -39,11 +39,13 @@ export interface NuevoMedicoRequest {
     direccion: Direccion;
 }
 
+// Lo que enviamos a PUT /medicos/{id} (DatosActualizarMedico): toda la ficha, menos el DNI y el correo, que van con
+// su identidad y con su cuenta (docs/adr/0022).
 export interface ActualizarMedicoRequest {
-    nombre?: string;
-    telefono?: string;
-    especialidad?: Especialidad;
-    direccion?: Direccion;
+    nombre: string;
+    telefono: string;
+    especialidad: Especialidad;
+    direccion: Direccion;
 }
 
 export interface ActualizarPerfilRequest {

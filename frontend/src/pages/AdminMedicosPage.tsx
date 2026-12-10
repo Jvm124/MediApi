@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
@@ -44,6 +45,28 @@ const pedirPagina = async (pagina: number): Promise<Page<MedicoLista>> => {
     }
     return page;
 };
+
+// Lo que se hace con cada médico de la lista, en la tabla y en las tarjetas: corregir sus datos (docs/adr/0022) o
+// darlo de baja. El enlace lleva el nombre del médico, para que el lector de pantalla diga a quién edita.
+interface AccionesProps {
+    medico: MedicoLista;
+    onDarDeBaja: (medico: MedicoLista) => void;
+}
+
+const AccionesDelMedico = ({ medico, onDarDeBaja }: AccionesProps) => (
+    <div className="flex justify-end gap-4">
+        <Link
+            to={`/admin/medicos/${medico.id}`}
+            aria-label={`Editar a ${medico.nombre}`}
+            className="text-sm font-medium text-primary hover:underline"
+        >
+            Editar
+        </Link>
+        <button onClick={() => onDarDeBaja(medico)} className="text-sm font-medium text-red-500 hover:underline">
+            Dar de baja
+        </button>
+    </div>
+);
 
 const AdminMedicosPage = () => {
     const [medicos, setMedicos] = useState<Page<MedicoLista> | null>(null);
@@ -215,7 +238,7 @@ const AdminMedicosPage = () => {
                                     <th className="py-2 pr-4 font-medium">Nombre</th>
                                     <th className="py-2 pr-4 font-medium">Especialidad</th>
                                     <th className="py-2 pr-4 font-medium">Documento</th>
-                                    <th className="py-2 text-right font-medium">Acción</th>
+                                    <th className="py-2 text-right font-medium">Acciones</th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -224,10 +247,8 @@ const AdminMedicosPage = () => {
                                         <td className="py-3 pr-4">{m.nombre}</td>
                                         <td className="py-3 pr-4">{ESPECIALIDAD_TEXTO[m.especialidad]}</td>
                                         <td className="py-3 pr-4">{m.documento}</td>
-                                        <td className="py-3 text-right">
-                                            <button onClick={() => eliminar(m)} className="text-sm font-medium text-red-500 hover:underline">
-                                                Dar de baja
-                                            </button>
+                                        <td className="py-3">
+                                            <AccionesDelMedico medico={m} onDarDeBaja={eliminar} />
                                         </td>
                                     </tr>
                                 ))}
@@ -244,10 +265,8 @@ const AdminMedicosPage = () => {
                                             </span>
                                         </div>
                                         <p className="text-sm text-gray-500">DNI {m.documento}</p>
-                                        <div className="text-right mt-2">
-                                            <button onClick={() => eliminar(m)} className="text-sm font-medium text-red-500 hover:underline">
-                                                Dar de baja
-                                            </button>
+                                        <div className="mt-2">
+                                            <AccionesDelMedico medico={m} onDarDeBaja={eliminar} />
                                         </div>
                                     </div>
                                 ))}
