@@ -67,7 +67,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * mostrador activa su cuenta web (POST /pacientes/{id}/codigo-activacion, BUG-11). El paciente la activa sin
  * iniciar sesión (POST /pacientes/activar-cuenta), y sus códigos equivocados cuentan en el límite de intentos del
  * login (LimiteDeIntentosDeLogin, SEC-04), que aquí también es el real. Y que solo recepción y los administradores
- * corrigen el correo de un paciente (PUT /pacientes/{id}/correo, docs/adr/0012).
+ * corrigen el correo de un paciente (PUT /pacientes/{id}/correo, docs/adr/0012). Por último, que /pacientes/me es
+ * solo del paciente: ahí ve su ficha y corrige su teléfono y su dirección (docs/adr/0017).
  */
 @WebMvcTest(controllers = PacienteController.class,
         properties = "api.security.token.secret=secreto-solo-para-pruebas")
@@ -311,6 +312,89 @@ class PacienteControllerTest {
         verify(pacienteService, times(6)).activarCuenta(any());
     }
 
+    // ----- «Mi perfil»: el paciente ve y corrige su ficha (docs/adr/0017) -----
+
+    @Test
+    @DisplayName("El paciente ve su ficha en /pacientes/me: responde 200 con la ficha de su cuenta")
+    void elPacienteVeSuFicha() throws Exception {
+        when(pacienteService.miPerfil(any())).thenReturn(new DatosDetallePaciente(
+                5L, "Paciente De Prueba", CORREO_PACIENTE, "987654321", DNI, null));
+
+        mvc.perform(get("/pacientes/me")
+                        .header("Authorization", tokenDe(Rol.PACIENTE)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Paciente De Prueba"))
+                .andExpect(jsonPath("$.documento").value(DNI));
+
+        // El servicio recibe la cuenta de la sesión: de ella saca de quién es la ficha.
+        verify(pacienteService).miPerfil(argThat(usuario -> CORREO.equals(usuario.getCorreo())));
+    }
+
+    @Test
+    @DisplayName("El paciente corrige su teléfono y su dirección en /pacientes/me: responde 200 con la ficha")
+    void elPacienteCorrigeSuPerfil() throws Exception {
+        when(pacienteService.actualizarPerfil(any(), any())).thenReturn(new DatosDetallePaciente(
+                5L, "Paciente De Prueba", CORREO_PACIENTE, "912345678", DNI, null));
+
+        actualizarPerfil(tokenDe(Rol.PACIENTE), perfilCon("912345678", "Av. Arequipa"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.telefono").value("912345678"));
+
+        verify(pacienteService).actualizarPerfil(
+                argThat(datos -> "912345678".equals(datos.telefono()) && "Lima".equals(datos.direccion().ciudad())),
+                argThat(usuario -> CORREO.equals(usuario.getCorreo())));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Rol.class, names = {"MEDICO", "RECEPCIONISTA", "ADMINISTRADOR"})
+    @DisplayName("/pacientes/me es solo del paciente: con otro rol, verlo o corregirlo responde 403")
+    void meEsSoloDelPaciente(Rol rol) throws Exception {
+        var token = tokenDe(rol);
+
+        mvc.perform(get("/pacientes/me")
+                        .header("Authorization", token))
+                .andExpect(status().isForbidden());
+        actualizarPerfil(token, perfilCon("912345678", "Av. Arequipa"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(pacienteService);
+    }
+
+    @Test
+    @DisplayName("Sin iniciar sesión no se ve ni se corrige ningún perfil: responde 401")
+    void sinSesionNoHayPerfil() throws Exception {
+        mvc.perform(get("/pacientes/me"))
+                .andExpect(status().isUnauthorized());
+        actualizarPerfil(null, perfilCon("912345678", "Av. Arequipa"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(pacienteService);
+    }
+
+    // El teléfono, como en el registro: 9 dígitos, y el primero es 9.
+    @ParameterizedTest(name = "telefono = [{0}]")
+    @ValueSource(strings = {"87654321", "887654321", "9876543210", "98765432a"})
+    @DisplayName("Con un teléfono mal escrito no se corrige nada: responde 400 con el error en telefono")
+    void telefonoMalEscrito(String telefono) throws Exception {
+        actualizarPerfil(tokenDe(Rol.PACIENTE), perfilCon(telefono, "Av. Arequipa"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores").isNotEmpty())
+                .andExpect(jsonPath("$.errores[*].campo", everyItem(is("telefono"))));
+
+        verifyNoInteractions(pacienteService);
+    }
+
+    @Test
+    @DisplayName("Con la calle en blanco no se corrige nada: responde 400 con el error en direccion.calle")
+    void calleEnBlanco() throws Exception {
+        actualizarPerfil(tokenDe(Rol.PACIENTE), perfilCon("912345678", "   "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores").isNotEmpty())
+                .andExpect(jsonPath("$.errores[*].campo", everyItem(is("direccion.calle"))));
+
+        verifyNoInteractions(pacienteService);
+    }
+
     // Un alta por mostrador con datos de ejemplo, que solo cambia en el correo (null va como null en el JSON).
     private static String altaCon(String email) {
         var correo = email == null ? "null" : "\"" + email + "\"";
@@ -341,6 +425,35 @@ class PacienteControllerTest {
                 .content("""
                         {"email": %s}
                         """.formatted(correo)));
+    }
+
+    // Lo que envía «Mi perfil»: el teléfono y la dirección completa, que aquí solo cambia en la calle.
+    private static String perfilCon(String telefono, String calle) {
+        return """
+                {
+                  "telefono": "%s",
+                  "direccion": {
+                    "calle": "%s",
+                    "numero": "1200",
+                    "complemento": "",
+                    "barrio": "Miraflores",
+                    "ciudad": "Lima",
+                    "codigo_postal": "15074",
+                    "estado": "Lima"
+                  }
+                }
+                """.formatted(telefono, calle);
+    }
+
+    // PUT /pacientes/me con ese cuerpo, y con ese token si no es null.
+    private ResultActions actualizarPerfil(String token, String cuerpo) throws Exception {
+        var peticion = put("/pacientes/me")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(cuerpo);
+        if (token != null) {
+            peticion.header("Authorization", token);
+        }
+        return mvc.perform(peticion);
     }
 
     // Cinco intentos con un código equivocado y ese DNI. El servicio simulado rechaza todos los códigos.

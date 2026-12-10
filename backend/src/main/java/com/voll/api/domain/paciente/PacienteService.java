@@ -157,8 +157,14 @@ public class PacienteService {
         return new DatosDetallePaciente(buscarActivo(id));
     }
 
+    // 6) «Mi perfil» (docs/adr/0017): el paciente ve su propia ficha, la de la cuenta con la que inició sesión.
+    public DatosDetallePaciente miPerfil(Usuario usuarioLogueado) {
+        return new DatosDetallePaciente(buscarActivo(idPacienteDelToken(usuarioLogueado)));
+    }
+
+    // Y corrige su teléfono y su dirección. El nombre no, porque va con el DNI.
     @Transactional
-    public DatosDetallePaciente actualizar(DatosActualizarPaciente datos, Usuario usuarioLogueado) {
+    public DatosDetallePaciente actualizarPerfil(DatosActualizarPaciente datos, Usuario usuarioLogueado) {
         var paciente = buscarActivo(idPacienteDelToken(usuarioLogueado));
         paciente.actualizarInformacionesPaciente(datos);
         return new DatosDetallePaciente(paciente);
