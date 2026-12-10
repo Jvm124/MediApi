@@ -18,6 +18,7 @@ export const authApi = {
         email: string;
         telefono: string;
         documento: string;
+        fechaNacimiento: string;
         direccion: DatosDireccion;
         contrasenia: string;
     }): Promise<void> => {

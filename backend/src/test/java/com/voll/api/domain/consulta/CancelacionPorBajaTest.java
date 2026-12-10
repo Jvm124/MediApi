@@ -90,7 +90,7 @@ class CancelacionPorBajaTest {
     @DisplayName("Con la cuenta de un paciente, busca las consultas de su ficha desde ahora")
     void conLaCuentaDeUnPaciente() {
         var paciente = new Paciente(ID_PACIENTE, "Luis Pérez", false, "paciente@ejemplo.com",
-                null, null, null, null, null);
+                null, null, null, null, null, null);
         var cuenta = new Usuario(11L, "paciente@ejemplo.com", "sin-uso", Rol.PACIENTE, paciente, null,
                 EstadoUsuario.BAJA);
 

@@ -25,6 +25,7 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.mysql.MySQLContainer;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -120,7 +121,7 @@ class ConsultasAlDarDeBajaConMySQLTest {
 
     private Paciente guardarPaciente(String nombre, String correo, String documento) {
         return pacienteRepository.save(new Paciente(new DatosRegistroPaciente(nombre, correo, "987654321",
-                documento, direccion(), "Clave-de-prueba-1")));
+                documento, LocalDate.of(1990, 3, 12), direccion(), "Clave-de-prueba-1")));
     }
 
     private EstadoConsulta estadoDe(Consulta consulta) {

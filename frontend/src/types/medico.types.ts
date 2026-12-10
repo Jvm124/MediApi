@@ -2,8 +2,9 @@ export type Especialidad = 'ORTOPEDIA' | 'CARDIOLOGIA' | 'GINECOLOGIA' | 'DERMAT
 
 export interface Direccion {
     calle: string;
-    numero?: string;
-    complemento?: string;
+    // Opcionales: el backend los manda en null si no se guardaron.
+    numero?: string | null;
+    complemento?: string | null;
     barrio: string;
     ciudad: string;
     codigo_postal: string;

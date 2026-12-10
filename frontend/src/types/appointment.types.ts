@@ -22,6 +22,8 @@ export interface MedicoAppointment {
     id: number;
     idPaciente: number;
     pacienteNombre: string;
+    // Los años cumplidos del paciente hoy, o null si no se sabe su fecha de nacimiento (docs/adr/0019).
+    pacienteEdad: number | null;
     idMedico: number;
     fecha: string;
     estado: EstadoConsulta;
