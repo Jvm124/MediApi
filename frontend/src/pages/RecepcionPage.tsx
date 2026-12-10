@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Users } from 'lucide-react';
+import { Search, Users } from 'lucide-react';
 import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
@@ -33,6 +33,20 @@ const FORMULARIO_VACIO: AltaMostradorFormData = {
 
 // Los enlaces y botones de acción: texto azul que se subraya al pasar el ratón.
 const ACCION = 'whitespace-nowrap text-sm font-medium text-primary hover:underline';
+
+// Cuánto se espera, después de la última tecla, para buscar (docs/adr/0018). Así se pide la lista una vez por
+// búsqueda, y no una vez por letra.
+const ESPERA_AL_BUSCAR = 300;
+
+// La caja de búsqueda, con el mismo aspecto que la de «Mis citas» del paciente.
+const CAJA_DE_BUSQUEDA =
+    'w-full bg-blue-100 rounded-full pl-10 pr-4 py-2 focus:outline-hidden focus:ring-2 focus:ring-primary';
+
+// El contador de la lista: cuántos hay en total o, si se buscó algo, cuántos coinciden.
+const contarPacientes = (total: number, buscado: string) => {
+    if (!buscado) return `${total} en total`;
+    return total === 1 ? '1 encontrado' : `${total} encontrados`;
+};
 
 // Lo que recepción puede hacer con cada paciente de la lista. Si no caben en una línea, bajan a la siguiente. Quien
 // ya tiene cuenta web no necesita el código para activarla: en vez del botón, se dice que ya la tiene.
@@ -85,6 +99,14 @@ const RecepcionPage = () => {
     const [pacienteDelCodigo, setPacienteDelCodigo] = useState<PacienteLista | PacienteDetalle | null>(null);
     // El paciente sin cuenta web cuyo correo se está corrigiendo (docs/adr/0012).
     const [pacienteDelCorreo, setPacienteDelCorreo] = useState<PacienteLista | null>(null);
+    // La búsqueda (docs/adr/0018): lo que está escrito en la caja, y el texto de la lista que se ve, que llega un
+    // momento después.
+    const [buscar, setBuscar] = useState('');
+    const [buscado, setBuscado] = useState('');
+    // La lista que se pide: la página y el texto. vez cambia en cada pedido, para poder pedir la misma página otra vez.
+    const [consulta, setConsulta] = useState({ pagina: 0, texto: '', vez: 0 });
+    // La búsqueda que espera a que se deje de escribir.
+    const espera = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     // El formulario entero va al FormProvider de la dirección: CamposDireccion toma de ahí register y los errores.
     const formulario = useForm<AltaMostradorFormData>({
@@ -98,28 +120,49 @@ const RecepcionPage = () => {
         formState: { errors, isSubmitting },
     } = formulario;
 
-    // Pide una página de pacientes. El estado solo cambia en los callbacks, cuando llega la respuesta: así el
-    // efecto de abajo no cambia el estado de forma síncrona (la regla react-hooks/set-state-in-effect).
-    const cargar = useCallback(
-        (pagina: number) =>
-            pacientesApi
-                .listar(pagina)
-                .then((page) => {
-                    setPacientes(page);
-                    setListError('');
-                })
-                .catch((err) => setListError(getErrorMessage(err, 'No se pudieron cargar los pacientes')))
-                .finally(() => setCargando(false)),
-        []
-    );
-
+    // Pide la página de pacientes cada vez que cambia la consulta. El estado solo cambia en los callbacks, cuando
+    // llega la respuesta: así el efecto no cambia el estado de forma síncrona (la regla
+    // react-hooks/set-state-in-effect). Las respuestas pueden llegar en otro orden que las peticiones: si mientras
+    // tanto se pidió otra página u otra búsqueda, React limpia este efecto (vigente pasa a false) y la respuesta,
+    // ya vieja, se descarta.
     useEffect(() => {
-        cargar(0);
-    }, [cargar]);
+        let vigente = true;
+        pacientesApi
+            .listar(consulta.pagina, consulta.texto)
+            .then((page) => {
+                if (!vigente) return;
+                setPacientes(page);
+                setBuscado(consulta.texto.trim());
+                setListError('');
+            })
+            .catch((err) => {
+                if (vigente) setListError(getErrorMessage(err, 'No se pudieron cargar los pacientes'));
+            })
+            .finally(() => {
+                if (vigente) setCargando(false);
+            });
+        return () => {
+            vigente = false;
+        };
+    }, [consulta]);
 
-    const irAPagina = (pagina: number) => {
+    // Si se sale de la página con una búsqueda esperando, ya no se hace.
+    useEffect(() => () => clearTimeout(espera.current), []);
+
+    // Pide la lista otra vez: esa página, con ese texto.
+    const pedir = (pagina: number, texto: string) => {
         setCargando(true);
-        cargar(pagina);
+        setConsulta((actual) => ({ pagina, texto, vez: actual.vez + 1 }));
+    };
+
+    // Las páginas siguen con la misma búsqueda.
+    const irAPagina = (pagina: number) => pedir(pagina, consulta.texto);
+
+    // Cada tecla vuelve a empezar la espera: se busca cuando se deja de escribir, desde la primera página.
+    const alEscribir = (texto: string) => {
+        setBuscar(texto);
+        clearTimeout(espera.current);
+        espera.current = setTimeout(() => pedir(0, texto), ESPERA_AL_BUSCAR);
     };
 
     // Con el correo corregido se vuelve a pedir la página que se estaba viendo. Si es el paciente que se acaba de dar
@@ -136,8 +179,7 @@ const RecepcionPage = () => {
             setRegistrado(await pacientesApi.registrarEnMostrador(data));
             reset(FORMULARIO_VACIO);
             // Se vuelve a pedir la página que se estaba viendo; el nuevo puede estar en otra, porque van por nombre.
-            setCargando(true);
-            await cargar(pacientes?.number ?? 0);
+            irAPagina(pacientes?.number ?? 0);
         } catch (err) {
             setFormError(getErrorMessage(err, 'No se pudo registrar al paciente'));
         }
@@ -150,8 +192,23 @@ const RecepcionPage = () => {
                     <div className="flex items-baseline justify-between gap-4 mb-4">
                         <h2 className="text-lg font-semibold">Pacientes</h2>
                         {pacientes && (
-                            <span className="text-sm text-gray-500">{pacientes.totalElements} en total</span>
+                            <span className="text-sm text-gray-500">
+                                {contarPacientes(pacientes.totalElements, buscado)}
+                            </span>
                         )}
+                    </div>
+
+                    {/* La misma caja que «Mis citas» del paciente, pero esta busca en el backend (docs/adr/0018). */}
+                    <div className="relative mb-4">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+                        <input
+                            type="search"
+                            value={buscar}
+                            onChange={(e) => alEscribir(e.target.value)}
+                            placeholder="Buscar por nombre o DNI"
+                            aria-label="Buscar por nombre o DNI"
+                            className={CAJA_DE_BUSQUEDA}
+                        />
                     </div>
 
                     {listError && (
@@ -167,13 +224,15 @@ const RecepcionPage = () => {
                             </div>
                         )
                     ) : pacientes.content.length === 0 ? (
-                        <p className="text-gray-500 text-sm">Todavía no hay pacientes.</p>
+                        <p className="text-gray-500 text-sm">
+                            {buscado ? `Ningún paciente coincide con «${buscado}».` : 'Todavía no hay pacientes.'}
+                        </p>
                     ) : (
                         <div className={cargando ? 'opacity-60' : ''}>
                             <table className="w-full text-sm hidden md:table">
                                 <thead>
                                 <tr className="text-left text-gray-500 border-b border-gray-200">
-                                    <th className="py-2 pr-4 font-medium">Nombre</th>
+                                    <th className="py-2 pr-4 font-medium">Paciente</th>
                                     <th className="py-2 pr-4 font-medium">Correo</th>
                                     <th className="py-2 pr-4 font-medium">Teléfono</th>
                                     <th className="py-2 text-right font-medium">Acciones</th>
@@ -182,7 +241,13 @@ const RecepcionPage = () => {
                                 <tbody>
                                 {pacientes.content.map((p) => (
                                     <tr key={p.id} className="border-b border-gray-100 last:border-0">
-                                        <td className="py-3 pr-4">{p.nombre}</td>
+                                        {/* El DNI va debajo del nombre, como en las tarjetas del celular. */}
+                                        <td className="py-3 pr-4">
+                                            <p>{p.nombre}</p>
+                                            <p className="whitespace-nowrap text-xs text-gray-500 tabular-nums">
+                                                DNI {p.documento}
+                                            </p>
+                                        </td>
                                         <td className="py-3 pr-4">
                                             <CorreoDelPaciente
                                                 paciente={p}
@@ -205,6 +270,7 @@ const RecepcionPage = () => {
                                 {pacientes.content.map((p) => (
                                     <div key={p.id} className="border border-gray-200 rounded-xl p-4">
                                         <p className="font-semibold">{p.nombre}</p>
+                                        <p className="text-sm text-gray-500 tabular-nums">DNI {p.documento}</p>
                                         <p className="text-sm text-gray-500">
                                             <CorreoDelPaciente
                                                 paciente={p}
