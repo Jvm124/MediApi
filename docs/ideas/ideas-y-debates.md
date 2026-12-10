@@ -76,6 +76,12 @@ Aquí queda lo que conversamos y evaluamos. Cuando una idea se vuelve decisión,
 - **Opciones:** que el paciente vea también sus citas canceladas, con quién las canceló, lo que serviría también para las que cancela recepción; avisarle por correo, con un servicio de envío; o dejarlo como está.
 - **A decidir** antes de darle el botón al médico.
 
+### Por debatir — ¿Quién corrige un nombre mal escrito?
+
+- **Hoy:** el paciente ve su nombre en «Mi perfil», pero no lo cambia, porque va con el DNI ([ADR 0017](../adr/0017-el-paciente-ve-y-corrige-su-ficha.md)). Recepción corrige el correo de una ficha sin cuenta web ([ADR 0012](../adr/0012-recepcion-corrige-el-correo-sin-cuenta-web.md)), pero no el nombre. Si un nombre se registró mal, nadie lo corrige desde la app.
+- **Idea:** que lo corrija recepción, con el DNI del paciente a la vista, como el correo.
+- **A decidir** cuando aparezca el primer nombre mal escrito.
+
 ## Hallazgos
 
 Los hallazgos que se vieron al armar el monorepo se confirmaron y ampliaron en la [revisión inicial](../revisiones/0001-revision-inicial.md) (ver SEC-06, BUG-08, BUG-09, CAL-02 y CAL-05). El seguimiento se hace ahí.
