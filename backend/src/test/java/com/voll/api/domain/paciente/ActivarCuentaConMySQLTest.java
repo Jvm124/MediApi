@@ -173,14 +173,14 @@ class ActivarCuentaConMySQLTest {
         var codigo = pacienteService.generarCodigoDeActivacion(deMostrador).codigo();
         guardarYOlvidar();
 
-        assertThat(pacienteService.listar(PageRequest.of(0, 10)).getContent())
+        assertThat(pacienteService.listar(null, PageRequest.of(0, 10)).getContent())
                 .extracting(DatosListaPaciente::id, DatosListaPaciente::tieneCuentaWeb)
                 .containsExactlyInAnyOrder(tuple(deMostrador, false), tuple(deLaWeb, true));
 
         activar(codigo);
         guardarYOlvidar();
 
-        assertThat(pacienteService.listar(PageRequest.of(0, 10)).getContent())
+        assertThat(pacienteService.listar(null, PageRequest.of(0, 10)).getContent())
                 .extracting(DatosListaPaciente::id, DatosListaPaciente::tieneCuentaWeb)
                 .containsExactlyInAnyOrder(tuple(deMostrador, true), tuple(deLaWeb, true));
     }

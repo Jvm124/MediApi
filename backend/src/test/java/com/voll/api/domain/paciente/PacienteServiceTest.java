@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -48,7 +49,8 @@ import static org.mockito.Mockito.when;
  *     <li>El código con el que un paciente de mostrador activa su cuenta web (generarCodigoDeActivacion, BUG-11),
  *     la activación con ese código (activarCuenta) y los mensajes del registro web cuando el DNI o el correo ya
  *     tienen ficha. Todo el camino, contra un MySQL de verdad, lo prueba ActivarCuentaConMySQLTest.</li>
- *     <li>La lista de recepción (listar), que dice qué pacientes ya tienen cuenta web.</li>
+ *     <li>La lista de recepción (listar), que dice qué pacientes ya tienen cuenta web, y su búsqueda por nombre o
+ *     por DNI (docs/adr/0018).</li>
  *     <li>La corrección del correo de un paciente que todavía no tiene cuenta web (corregirCorreo,
  *     docs/adr/0012).</li>
  *     <li>«Mi perfil»: el paciente ve su ficha y corrige su teléfono y su dirección, pero no su nombre (miPerfil y
@@ -384,7 +386,7 @@ class PacienteServiceTest {
                 .thenReturn(new PageImpl<>(List.of(conCuenta, deMostrador), pagina, 2));
         when(usuarioRepository.idsDePacientesConCuenta(List.of(ID_PACIENTE, 3L))).thenReturn(Set.of(ID_PACIENTE));
 
-        var lista = pacienteService.listar(pagina);
+        var lista = pacienteService.listar(null, pagina);
 
         assertThat(lista.getContent())
                 .extracting(DatosListaPaciente::id, DatosListaPaciente::tieneCuentaWeb)
@@ -397,8 +399,50 @@ class PacienteServiceTest {
         var pagina = PageRequest.of(0, 10);
         when(pacienteRepository.findAllByActivoTrue(pagina)).thenReturn(Page.empty(pagina));
 
-        assertThat(pacienteService.listar(pagina)).isEmpty();
+        assertThat(pacienteService.listar(null, pagina)).isEmpty();
         verifyNoInteractions(usuarioRepository);
+    }
+
+    // ----- La búsqueda de recepción (docs/adr/0018) -----
+    // Aquí se prueba qué consulta elige el servicio. Que las tildes no importen y que % y _ no sean comodines lo
+    // prueba BuscarPacientesConMySQLTest, contra un MySQL de verdad.
+
+    @ParameterizedTest(name = "«{0}»")
+    @NullSource
+    @ValueSource(strings = {"", "   "})
+    @DisplayName("Sin texto para buscar, la lista trae a todos los pacientes activos")
+    void sinTextoListaATodos(String buscar) {
+        var pagina = PageRequest.of(0, 10);
+        when(pacienteRepository.findAllByActivoTrue(pagina)).thenReturn(Page.empty(pagina));
+
+        assertThat(pacienteService.listar(buscar, pagina)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Con solo números busca el comienzo del DNI, y cada paciente de la lista trae su DNI")
+    void conNumerosBuscaElDni() {
+        var pagina = PageRequest.of(0, 10);
+        when(pacienteRepository.findAllByActivoTrueAndDocumentoStartingWith("2000", pagina))
+                .thenReturn(new PageImpl<>(List.of(pacienteConDatos()), pagina, 1));
+        when(usuarioRepository.idsDePacientesConCuenta(List.of(ID_PACIENTE))).thenReturn(Set.of());
+
+        var lista = pacienteService.listar(" 2000 ", pagina);
+
+        assertThat(lista.getContent())
+                .extracting(DatosListaPaciente::nombre, DatosListaPaciente::documento)
+                .containsExactly(tuple("Luis Pérez", DNI));
+    }
+
+    @ParameterizedTest(name = "«{0}»")
+    @ValueSource(strings = {"pere", " Pérez ", "Luis 20"})
+    @DisplayName("Con letras busca una parte del nombre, sin los espacios de los extremos")
+    void conLetrasBuscaElNombre(String buscar) {
+        var pagina = PageRequest.of(0, 10);
+        when(pacienteRepository.findAllByActivoTrueAndNombreContainingIgnoreCase(buscar.strip(), pagina))
+                .thenReturn(Page.empty(pagina));
+
+        assertThat(pacienteService.listar(buscar, pagina)).isEmpty();
+        verify(pacienteRepository, never()).findAllByActivoTrueAndDocumentoStartingWith(anyString(), any());
     }
 
     @Test
