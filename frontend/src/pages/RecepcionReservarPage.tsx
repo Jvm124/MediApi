@@ -13,6 +13,7 @@ import { medicosApi, type MedicoSelect } from '@/api/medicosApi';
 import { appointmentsApi } from '@/api/appointmentsApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { formatFecha } from '@/utils/formatFecha';
+import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
 import {
     RESERVA_VACIA,
     reservarSchema,
@@ -115,7 +116,7 @@ const RecepcionReservarPage = () => {
                                         </option>
                                         {medicos.map((m) => (
                                             <option key={m.id} value={m.id}>
-                                                {m.nombre} · {m.especialidad}
+                                                {m.nombre} · {ESPECIALIDAD_TEXTO[m.especialidad]}
                                             </option>
                                         ))}
                                     </select>

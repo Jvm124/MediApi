@@ -1,3 +1,5 @@
+import type { Especialidad } from '@/types/medico.types';
+
 export type EstadoConsulta = 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA';
 
 // Por qué se cancela una consulta: MotivoCancelamiento del backend.
@@ -8,7 +10,7 @@ export interface Appointment {
     id: number;
     idMedico: number;
     medicoNombre: string;
-    especialidad: string;
+    especialidad: Especialidad;
     idPaciente: number;
     fecha: string;                 // ISO LocalDateTime, "2026-08-10T10:00:00"
     estado: EstadoConsulta;

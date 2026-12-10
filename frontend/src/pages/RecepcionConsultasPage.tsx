@@ -8,6 +8,7 @@ import { pacientesApi } from '@/api/pacientesApi';
 import { appointmentsApi } from '@/api/appointmentsApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { formatFecha } from '@/utils/formatFecha';
+import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
 import type { PacienteDetalle } from '@/types/paciente.types';
 import type { Appointment, MotivoCancelamiento } from '@/types/appointment.types';
 
@@ -65,7 +66,7 @@ const ConsultaProgramada = ({ consulta, onCancelada }: ConsultaProps) => {
                         {fecha} · {hora}
                     </p>
                     <p className="text-sm text-gray-500">
-                        {consulta.medicoNombre} · {consulta.especialidad}
+                        {consulta.medicoNombre} · {ESPECIALIDAD_TEXTO[consulta.especialidad]}
                     </p>
                 </div>
                 {!abierta && (

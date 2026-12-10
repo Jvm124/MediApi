@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { contraseniaSegura } from '@/schemas/contraseniaSchema';
+import { ESPECIALIDADES } from '@/utils/especialidades';
 
 const direccionSchema = z.object({
     calle: z.string().min(1, 'Requerido'),
@@ -17,10 +18,8 @@ export const registrarMedicoSchema = z.object({
     telefono: z.string().regex(/^9\d{8}$/, 'Empieza en 9, 9 dígitos'),
     documento: z.string().regex(/^\d{8}$/, '8 dígitos'),
     // Como el rol en el alta de usuarios: el select da un texto, y '' es «sin elegir». Al validar, ese texto tiene
-    // que ser una de las especialidades.
-    especialidad: z.string().pipe(
-        z.enum(['ORTOPEDIA', 'CARDIOLOGIA', 'GINECOLOGIA', 'DERMATOLOGIA'], { error: 'Selecciona especialidad' })
-    ),
+    // que ser una de las especialidades: las mismas que ofrece el select.
+    especialidad: z.string().pipe(z.enum(ESPECIALIDADES, { error: 'Selecciona especialidad' })),
     contrasenia: contraseniaSegura,
     direccion: direccionSchema,
 });

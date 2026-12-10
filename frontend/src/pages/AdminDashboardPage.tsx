@@ -12,6 +12,7 @@ import Paginacion from '@/components/ui/Paginacion';
 import { useAuth } from '@/hooks/useAuth';
 import { usuariosApi } from '@/api/usuariosApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { ROL_TEXTO } from '@/utils/roles';
 import {
     registrarUsuarioSchema,
     type RegistrarUsuarioFormInput,
@@ -251,7 +252,7 @@ const AdminDashboardPage = () => {
                                 {usuarios.content.map((u) => (
                                     <tr key={u.id} className="border-b border-gray-100 last:border-0">
                                         <td className="py-3 pr-4">{u.correo}</td>
-                                        <td className="py-3 pr-4">{u.rol}</td>
+                                        <td className="py-3 pr-4">{ROL_TEXTO[u.rol]}</td>
                                         <td className="py-3 pr-4">
                                             <EstadoPill estado={u.estado} />
                                         </td>
@@ -270,7 +271,7 @@ const AdminDashboardPage = () => {
                                             <span className="font-semibold break-all">{u.correo}</span>
                                             <EstadoPill estado={u.estado} />
                                         </div>
-                                        <p className="text-sm text-gray-500">{u.rol}</p>
+                                        <p className="text-sm text-gray-500">{ROL_TEXTO[u.rol]}</p>
                                         <div className="text-right mt-2">
                                             <Acciones u={u} />
                                         </div>

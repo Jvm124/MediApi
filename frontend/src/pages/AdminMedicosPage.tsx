@@ -11,6 +11,7 @@ import Spinner from '@/components/ui/Spinner';
 import Paginacion from '@/components/ui/Paginacion';
 import { medicosApi } from '@/api/medicosApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { ESPECIALIDADES, ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
 import {
     registrarMedicoSchema,
     type RegistrarMedicoFormInput,
@@ -131,10 +132,11 @@ const AdminMedicosPage = () => {
                                 className={`input-field ${errors.especialidad ? 'border-red-500' : ''}`}
                             >
                                 <option value="" disabled>Especialidad</option>
-                                <option value="ORTOPEDIA">Ortopedia</option>
-                                <option value="CARDIOLOGIA">Cardiología</option>
-                                <option value="GINECOLOGIA">Ginecología</option>
-                                <option value="DERMATOLOGIA">Dermatología</option>
+                                {ESPECIALIDADES.map((especialidad) => (
+                                    <option key={especialidad} value={especialidad}>
+                                        {ESPECIALIDAD_TEXTO[especialidad]}
+                                    </option>
+                                ))}
                             </select>
                             {errors.especialidad && <p className="text-red-500 text-xs mt-1">{errors.especialidad.message}</p>}
                         </div>
@@ -203,7 +205,7 @@ const AdminMedicosPage = () => {
                                 {medicos.content.map((m) => (
                                     <tr key={m.id} className="border-b border-gray-100 last:border-0">
                                         <td className="py-3 pr-4">{m.nombre}</td>
-                                        <td className="py-3 pr-4">{m.especialidad}</td>
+                                        <td className="py-3 pr-4">{ESPECIALIDAD_TEXTO[m.especialidad]}</td>
                                         <td className="py-3 pr-4">{m.documento}</td>
                                         <td className="py-3 text-right">
                                             <button onClick={() => eliminar(m)} className="text-sm font-medium text-red-500 hover:underline">
@@ -221,7 +223,7 @@ const AdminMedicosPage = () => {
                                         <div className="flex items-center justify-between mb-1">
                                             <span className="font-semibold">{m.nombre}</span>
                                             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary-dark">
-                                                {m.especialidad}
+                                                {ESPECIALIDAD_TEXTO[m.especialidad]}
                                             </span>
                                         </div>
                                         <p className="text-sm text-gray-500">DNI {m.documento}</p>
