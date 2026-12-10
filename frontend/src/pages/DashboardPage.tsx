@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Search, Calendar, CalendarDays, CalendarPlus } from 'lucide-react';
+import { Search, Calendar } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
+import DashboardLayout from '@/components/dashboard/DashboardLayout';
+import { NAV_PACIENTE } from '@/components/dashboard/navPaciente';
 import AppointmentCard from '@/components/dashboard/AppointmentCard';
 import Card from '@/components/ui/Card';
 import Spinner from '@/components/ui/Spinner';
@@ -11,12 +12,6 @@ import { getErrorMessage } from '@/utils/getErrorMessage';
 import { formatFecha } from '@/utils/formatFecha';
 import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
 import type { Appointment } from '@/types/appointment.types';
-
-// El menú del paciente, el mismo en sus dos páginas, como el de los demás roles.
-const nav: NavItem[] = [
-    { label: 'Mis citas', to: '/paciente', icon: CalendarDays },
-    { label: 'Reservar cita', to: '/reservar', icon: CalendarPlus },
-];
 
 // Para buscar sin distinguir mayúsculas ni tildes: «Cardiología» y «cardiologia» quedan las dos «cardiologia».
 // normalize('NFD') separa la letra de su tilde (á queda a + ´) y \p{M} borra esas marcas, también la de la ñ.
@@ -64,14 +59,14 @@ const DashboardPage = () => {
 
     if (loading) {
         return (
-            <DashboardLayout title="Mis citas" navItems={nav}>
+            <DashboardLayout title="Mis citas" navItems={NAV_PACIENTE}>
                 <Spinner />
             </DashboardLayout>
         );
     }
 
     return (
-        <DashboardLayout title="Mis citas" navItems={nav}>
+        <DashboardLayout title="Mis citas" navItems={NAV_PACIENTE}>
             <div className="space-y-8">
                 {/* El buscador va sobre la lista: la barra de arriba es la del panel, igual para todos los roles. */}
                 <div className="max-w-xl relative">

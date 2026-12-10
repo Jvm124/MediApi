@@ -46,6 +46,7 @@ describe('DashboardPage', () => {
         expect(await screen.findByText('No tienes citas programadas todavía.')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Mis citas' })).toHaveAttribute('href', '/paciente');
         expect(screen.getByRole('link', { name: 'Reservar cita' })).toHaveAttribute('href', '/reservar');
+        expect(screen.getByRole('link', { name: 'Mi perfil' })).toHaveAttribute('href', '/paciente/perfil');
         expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
         expect(screen.getByText('LP')).toBeInTheDocument();
     });
