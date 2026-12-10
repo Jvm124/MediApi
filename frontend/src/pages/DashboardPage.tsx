@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Search, Calendar } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import { NAV_PACIENTE } from '@/components/dashboard/navPaciente';
 import AppointmentCard from '@/components/dashboard/AppointmentCard';
@@ -9,9 +9,10 @@ import Spinner from '@/components/ui/Spinner';
 import { appointmentsApi } from '@/api/appointmentsApi';
 import { useHoraActual } from '@/hooks/useHoraActual';
 import { getErrorMessage } from '@/utils/getErrorMessage';
-import { formatFecha } from '@/utils/formatFecha';
+import { conArticulo, formatFecha } from '@/utils/formatFecha';
+import { conQuienYCuando } from '@/utils/avisos';
 import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
-import type { Appointment } from '@/types/appointment.types';
+import type { Appointment, EstadoAlReservar } from '@/types/appointment.types';
 
 // Para buscar sin distinguir mayúsculas ni tildes: «Cardiología» y «cardiologia» quedan las dos «cardiologia».
 // normalize('NFD') separa la letra de su tilde (á queda a + ´) y \p{M} borra esas marcas, también la de la ñ.
@@ -25,6 +26,11 @@ const textoDeLaCita = (cita: Appointment) => {
 };
 
 const DashboardPage = () => {
+    const location = useLocation();
+    const navigate = useNavigate();
+    // La cita recién reservada, si se llegó desde «Reservar cita». Se guarda al abrir la página, porque el efecto
+    // de más abajo borra el estado de la navegación.
+    const [reservada] = useState(() => (location.state as EstadoAlReservar | null)?.reservada ?? null);
     const [appointments, setAppointments] = useState<Appointment[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -42,6 +48,12 @@ const DashboardPage = () => {
             .finally(() => setLoading(false));
     }, []);
 
+    // Sin esto, al recargar la página o al volver con «Atrás», el aviso de la reserva saldría otra vez, como si se
+    // hubiera reservado de nuevo.
+    useEffect(() => {
+        if (location.state) navigate(location.pathname, { replace: true, state: null });
+    }, [location, navigate]);
+
     // El buscador filtra al escribir: quedan las citas que tienen todas las palabras buscadas, en cualquier orden.
     const palabras = normalizar(query).split(/\s+/).filter(Boolean);
     const visibles = appointments.filter((cita) => {
@@ -53,17 +65,13 @@ const DashboardPage = () => {
     const alCancelar = (cita: Appointment) => {
         const { fecha, hora } = formatFecha(cita.fecha);
         // Sin punto final: la hora ya termina con el de «a. m.» o «p. m.».
-        setAviso(`Se canceló tu cita del ${fecha} a las ${hora}`);
+        setAviso(`Se canceló tu cita del ${fecha} a ${conArticulo(hora)}`);
         setAppointments((actuales) => actuales.filter((c) => c.id !== cita.id));
     };
 
-    if (loading) {
-        return (
-            <DashboardLayout title="Mis citas" navItems={NAV_PACIENTE}>
-                <Spinner />
-            </DashboardLayout>
-        );
-    }
+    // El aviso de la reserva sale cuando terminan de cargar las citas, con la caja de role="status" ya en la página:
+    // así el lector de pantalla lo lee. Si después se cancela una cita, el aviso de la cancelación lo reemplaza.
+    const avisoVisible = aviso || (reservada && !loading ? `Reservaste tu cita ${conQuienYCuando(reservada)}` : '');
 
     return (
         <DashboardLayout title="Mis citas" navItems={NAV_PACIENTE}>
@@ -87,10 +95,15 @@ const DashboardPage = () => {
                     </h2>
 
                     {/* Con role="status", el lector de pantalla lee el aviso cuando aparece. La caja está siempre,
-                        aunque vacía: si naciera junto con el aviso, algunos lectores no lo leerían. */}
-                    <div role="status">{aviso && <p className="text-green-700 text-sm mb-3">{aviso}</p>}</div>
+                        también mientras cargan las citas, y aunque vacía: si naciera junto con el aviso, algunos
+                        lectores no lo leerían. */}
+                    <div role="status">
+                        {avisoVisible && <p className="text-green-700 text-sm mb-3">{avisoVisible}</p>}
+                    </div>
 
-                    {error ? (
+                    {loading ? (
+                        <Spinner />
+                    ) : error ? (
                         <p className="text-red-500 text-sm">{error}</p>
                     ) : appointments.length === 0 ? (
                         <p className="text-gray-500 text-sm">No tienes citas programadas todavía.</p>

@@ -7,7 +7,7 @@ import Spinner from '@/components/ui/Spinner';
 import { pacientesApi } from '@/api/pacientesApi';
 import { appointmentsApi } from '@/api/appointmentsApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
-import { formatFecha } from '@/utils/formatFecha';
+import { conArticulo, formatFecha } from '@/utils/formatFecha';
 import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
 import type { PacienteDetalle } from '@/types/paciente.types';
 import type { Appointment, MotivoCancelamiento } from '@/types/appointment.types';
@@ -156,7 +156,7 @@ const RecepcionConsultasPage = () => {
     const alCancelar = (consulta: Appointment) => {
         const { fecha, hora } = formatFecha(consulta.fecha);
         // Sin punto final: la hora ya termina con el de «a. m.» o «p. m.».
-        setAviso(`Se canceló la consulta del ${fecha} a las ${hora}`);
+        setAviso(`Se canceló la consulta del ${fecha} a ${conArticulo(hora)}`);
         setConsultas((actuales) => actuales.filter((c) => c.id !== consulta.id));
     };
 
@@ -193,7 +193,12 @@ const RecepcionConsultasPage = () => {
                                 </Link>
                             </div>
 
-                            {aviso && <p className="text-green-600 text-sm mb-4">{aviso}</p>}
+                            {/* Con role="status", el lector de pantalla lee el aviso cuando aparece. La caja está
+                                siempre, aunque vacía: si naciera junto con el aviso, algunos lectores no lo
+                                leerían. */}
+                            <div role="status">
+                                {aviso && <p className="text-green-700 text-sm mb-4">{aviso}</p>}
+                            </div>
 
                             {consultas.length === 0 ? (
                                 <p className="text-gray-500 text-sm">No tiene consultas programadas.</p>

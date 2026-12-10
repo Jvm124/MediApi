@@ -36,7 +36,7 @@ const dibujar = () => {
             medicoNombre: 'Ana Torres',
             especialidad: 'CARDIOLOGIA',
             idPaciente: 7,
-            fecha: '2026-12-15T10:00:00',
+            fecha: '2026-12-15T13:00:00',
             estado: 'PROGRAMADA',
         },
     ]);
@@ -79,5 +79,10 @@ describe('RecepcionConsultasPage', () => {
 
         expect(appointmentsApi.cancelar).toHaveBeenCalledWith(10, 'OTROS');
         expect(await screen.findByText('No tiene consultas programadas.')).toBeInTheDocument();
+        // A la 1:00, con «la» (conArticulo). La hora termina en «p. m.», con espacios que cambian según la versión
+        // de Intl: se compara hasta los minutos.
+        expect(screen.getByRole('status')).toHaveTextContent(
+            /^Se canceló la consulta del 15 de diciembre de 2026 a la 1:00/
+        );
     });
 });

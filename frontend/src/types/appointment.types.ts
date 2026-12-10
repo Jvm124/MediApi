@@ -18,6 +18,12 @@ export interface Appointment {
     estado: EstadoConsulta;
 }
 
+// Lo que «Reservar cita» le deja a «Mis citas» al navegar (el state de la navegación), para que diga qué cita se
+// reservó (hallazgo 15 de la prueba con Docker).
+export interface EstadoAlReservar {
+    reservada: Appointment;
+}
+
 // Vista del MÉDICO: le importa a qué paciente atiende.
 // Ajusta los nombres de campo a los de tu DTO real (DatosDetalleConsultaMedico).
 export interface MedicoAppointment {
