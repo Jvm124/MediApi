@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -120,6 +121,43 @@ class ConsultaControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"motivo\": \"SE_OLVIDO\"}"))
                 .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(reserva);
+    }
+
+    // ----- «No asistió» (docs/adr/0020) -----
+
+    @ParameterizedTest(name = "{0} recibe {1}")
+    @CsvSource({"MEDICO, 200", "PACIENTE, 403", "RECEPCIONISTA, 403", "ADMINISTRADOR, 403"})
+    @DisplayName("Solo el médico marca que el paciente no vino")
+    void soloElMedicoMarcaNoAsistio(Rol rol, int estadoEsperado) throws Exception {
+        when(reserva.marcarNoAsistio(eq(10L), any())).thenReturn(new DatosDetalleConsulta(
+                10L, 3L, "Ana Torres", Especialidad.CARDIOLOGIA, 7L, LocalDateTime.of(2026, 12, 1, 10, 0),
+                EstadoConsulta.NO_ASISTIO));
+
+        mvc.perform(post("/consultas/10/no-asistio").header("Authorization", tokenDe(rol)))
+                .andExpect(status().is(estadoEsperado));
+    }
+
+    @Test
+    @DisplayName("El médico marca «No asistió» y recibe la consulta con su estado nuevo")
+    void elMedicoMarcaNoAsistio() throws Exception {
+        when(reserva.marcarNoAsistio(eq(10L), any())).thenReturn(new DatosDetalleConsulta(
+                10L, 3L, "Ana Torres", Especialidad.CARDIOLOGIA, 7L, LocalDateTime.of(2026, 12, 1, 10, 0),
+                EstadoConsulta.NO_ASISTIO));
+
+        mvc.perform(post("/consultas/10/no-asistio").header("Authorization", tokenDe(Rol.MEDICO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("NO_ASISTIO"));
+
+        verify(reserva).marcarNoAsistio(eq(10L), argThat(usuario -> usuario.getRol() == Rol.MEDICO));
+    }
+
+    @Test
+    @DisplayName("Sin sesión no se marca «No asistió»: responde 401")
+    void sinSesionNoSeMarcaNoAsistio() throws Exception {
+        mvc.perform(post("/consultas/10/no-asistio"))
+                .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(reserva);
     }

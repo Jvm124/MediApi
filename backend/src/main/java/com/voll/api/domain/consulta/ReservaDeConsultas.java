@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -122,27 +123,45 @@ public class ReservaDeConsultas {
         if (medico == null) {
             throw new ValidacionException("Tu cuenta no tiene un registro de médico asociado");
         }
+        // La edad de cada paciente se calcula con el día de hoy en Lima (docs/adr/0019).
+        var hoy = LocalDate.now(reloj);
         return consultaRepository
                 .buscarProgramadasDelMedico(medico.getId(), EstadoConsulta.PROGRAMADA)
                 .stream()
-                .map(DatosDetalleConsultaMedico::new)
+                .map(consulta -> new DatosDetalleConsultaMedico(consulta, hoy))
                 .toList();
     }
 
     @Transactional
     public DatosDetalleConsulta atender(Long idConsulta, Usuario usuarioLogueado) {
-        var consulta = consultaRepository.findById(idConsulta)
-                .orElseThrow(() -> new ValidacionException("No existe una consulta con el id informado"));
-
         // Solo el médico asignado puede dar por atendida SU consulta.
-        var medico = usuarioLogueado.getMedico();
-        if (medico == null || !consulta.getMedico().getId().equals(medico.getId())) {
-            throw new ValidacionException("Solo puedes atender consultas asignadas a ti");
-        }
+        var consulta = consultaDelMedico(idConsulta, usuarioLogueado, "Solo puedes atender consultas asignadas a ti");
 
         // La consulta revisa que ya sea su hora, con la hora de la clínica.
         consulta.atender(LocalDateTime.now(reloj));
         return new DatosDetalleConsulta(consulta);
+    }
+
+    // El paciente no vino: el médico lo marca desde 30 minutos después de la hora de la consulta (docs/adr/0020).
+    @Transactional
+    public DatosDetalleConsulta marcarNoAsistio(Long idConsulta, Usuario usuarioLogueado) {
+        // Como al atender, solo el médico asignado marca SU consulta.
+        var consulta = consultaDelMedico(idConsulta, usuarioLogueado, "Solo puedes marcar consultas asignadas a ti");
+
+        // La consulta revisa que ya hayan pasado los 30 minutos, con la hora de la clínica.
+        consulta.marcarNoAsistio(LocalDateTime.now(reloj));
+        return new DatosDetalleConsulta(consulta);
+    }
+
+    // La consulta con ese id, si es del médico que inició sesión. Si es de otro, el error lleva el mensaje siNoEsSuya.
+    private Consulta consultaDelMedico(Long idConsulta, Usuario usuarioLogueado, String siNoEsSuya) {
+        var consulta = consultaRepository.findById(idConsulta)
+                .orElseThrow(() -> new ValidacionException("No existe una consulta con el id informado"));
+        var medico = usuarioLogueado.getMedico();
+        if (medico == null || !consulta.getMedico().getId().equals(medico.getId())) {
+            throw new ValidacionException(siNoEsSuya);
+        }
+        return consulta;
     }
 
     @Transactional

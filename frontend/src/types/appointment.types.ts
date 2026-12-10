@@ -1,6 +1,7 @@
 import type { Especialidad } from '@/types/medico.types';
 
-export type EstadoConsulta = 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA';
+// NO_ASISTIO: el paciente no vino, y el médico lo marcó (docs/adr/0020).
+export type EstadoConsulta = 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA' | 'NO_ASISTIO';
 
 // Por qué se cancela una consulta: MotivoCancelamiento del backend.
 export type MotivoCancelamiento = 'PACIENTE_DESISTIO' | 'MEDICO_CANCELO' | 'OTROS';
@@ -22,6 +23,8 @@ export interface MedicoAppointment {
     id: number;
     idPaciente: number;
     pacienteNombre: string;
+    // Los años cumplidos del paciente hoy, o null si no se sabe su fecha de nacimiento (docs/adr/0019).
+    pacienteEdad: number | null;
     idMedico: number;
     fecha: string;
     estado: EstadoConsulta;

@@ -4,6 +4,8 @@ import type { DatosDireccion } from '@/types/auth.types';
 export interface PacienteLista {
     id: number;
     nombre: string;
+    // El DNI: lo que el paciente da en el mostrador (docs/adr/0018).
+    documento: string;
     email: string;
     telefono: string;
     // Si ya puede entrar a la web. Si no, recepción le puede dar el código para activar su cuenta (BUG-11).
@@ -18,6 +20,8 @@ export interface PacienteDetalle {
     email: string;
     telefono: string;
     documento: string;
+    // AAAA-MM-DD (docs/adr/0019), o null si se registró antes de que se pidiera y todavía no la completó.
+    fechaNacimiento: string | null;
     direccion: DatosDireccion;
 }
 
@@ -33,6 +37,8 @@ export interface ActualizarPerfilPacienteRequest {
 export interface NuevoPacienteMostradorRequest {
     nombre: string;
     documento: string;
+    // AAAA-MM-DD, como la da el calendario.
+    fechaNacimiento: string;
     telefono: string;
     email: string;
     direccion: DatosDireccion;

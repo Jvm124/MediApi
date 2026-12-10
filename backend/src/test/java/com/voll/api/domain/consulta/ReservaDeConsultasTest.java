@@ -23,6 +23,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -382,6 +383,83 @@ class ReservaDeConsultasTest {
         assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.PROGRAMADA);
     }
 
+    // ----- «No asistió» (docs/adr/0020) -----
+
+    @Test
+    @DisplayName("A las 10:29, el médico todavía no puede marcar que el paciente de las 10:00 no vino")
+    void noAsistioAntesDeLaMediaHora() {
+        var consulta = consultaProgramada(medico(1L), paciente(2L));
+        when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
+        reserva = reservaALas(LUNES_A_LAS_10.plusMinutes(29));
+
+        assertThatThrownBy(() -> reserva.marcarNoAsistio(10L, usuarioMedico(medico(1L))))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("«No asistió» se puede marcar desde 30 minutos después de la hora de la consulta");
+        assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.PROGRAMADA);
+    }
+
+    @Test
+    @DisplayName("Desde las 10:30, el médico marca que el paciente de las 10:00 no vino")
+    void noAsistioALaMediaHora() {
+        var consulta = consultaProgramada(medico(1L), paciente(2L));
+        when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
+        reserva = reservaALas(LUNES_A_LAS_10.plusMinutes(30));
+
+        var detalle = reserva.marcarNoAsistio(10L, usuarioMedico(medico(1L)));
+
+        assertThat(detalle.estado()).isEqualTo(EstadoConsulta.NO_ASISTIO);
+        assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.NO_ASISTIO);
+    }
+
+    @Test
+    @DisplayName("Otro médico no puede marcar «No asistió» en una consulta que no es suya")
+    void otroMedicoNoMarcaNoAsistio() {
+        var consulta = consultaProgramada(medico(1L), paciente(2L));
+        when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
+
+        assertThatThrownBy(() -> reserva.marcarNoAsistio(10L, usuarioMedico(medico(4L))))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Solo puedes marcar consultas asignadas a ti");
+        assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.PROGRAMADA);
+    }
+
+    @Test
+    @DisplayName("Una consulta atendida ya no se marca «No asistió», y una «No asistió» ya no se atiende")
+    void unaMarcaNoSeCambiaPorLaOtra() {
+        var atendida = consultaProgramada(medico(1L), paciente(2L));
+        atendida.atender(LUNES_A_LAS_10);
+        var noVino = consultaProgramada(medico(1L), paciente(2L));
+        noVino.marcarNoAsistio(LUNES_A_LAS_10.plusMinutes(30));
+
+        assertThatThrownBy(() -> atendida.marcarNoAsistio(LUNES_A_LAS_10.plusHours(1)))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Solo se puede marcar «No asistió» en una consulta programada");
+        assertThatThrownBy(() -> noVino.atender(LUNES_A_LAS_10.plusHours(1)))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Solo se puede atender una consulta programada");
+        assertThat(atendida.getEstado()).isEqualTo(EstadoConsulta.ATENDIDA);
+        assertThat(noVino.getEstado()).isEqualTo(EstadoConsulta.NO_ASISTIO);
+    }
+
+    // ----- La agenda del médico -----
+
+    // En la clínica es el lunes 16 de noviembre de 2026. Quien nació el 17 de noviembre de 1990 cumple 36 mañana: hoy
+    // tiene 35. Si la edad se calculara con otro día que el del reloj de la clínica, saldría otra.
+    @Test
+    @DisplayName("La agenda dice la edad de cada paciente, con el día de hoy en Lima, y nada si no se sabe")
+    void laAgendaDiceLaEdadDelPaciente() {
+        var medico = medico(1L);
+        var nacidoUnDiaDespues = new Paciente(2L, "Luis Pérez", true, null, null, null, null, null, null,
+                LocalDate.of(1990, 11, 17));
+        var sinFecha = paciente(3L);
+        when(consultaRepository.buscarProgramadasDelMedico(1L, EstadoConsulta.PROGRAMADA)).thenReturn(List.of(
+                consultaProgramada(medico, nacidoUnDiaDespues), consultaProgramada(medico, sinFecha)));
+
+        var agenda = reserva.listarConsultasDelMedico(usuarioMedico(medico));
+
+        assertThat(agenda).extracting(DatosDetalleConsultaMedico::pacienteEdad).containsExactly(35, null);
+    }
+
     // ----- Datos de prueba -----
 
     private static Medico medico(Long id) {
@@ -389,7 +467,7 @@ class ReservaDeConsultasTest {
     }
 
     private static Paciente paciente(Long id) {
-        return new Paciente(id, "Luis Pérez", true, null, null, null, null, null, null);
+        return new Paciente(id, "Luis Pérez", true, null, null, null, null, null, null, null);
     }
 
     private static Consulta consultaProgramada(Medico medico, Paciente paciente) {

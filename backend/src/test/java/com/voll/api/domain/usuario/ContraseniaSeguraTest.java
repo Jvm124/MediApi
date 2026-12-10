@@ -90,7 +90,7 @@ class ContraseniaSeguraTest {
         assertThat(validador.validateProperty(new DatosRegistroUsuario(null, "1", null), "contrasenia"))
                 .hasSize(1);
         assertThat(validador.validateProperty(
-                new DatosRegistroPaciente(null, null, null, null, null, "1"), "contrasenia"))
+                new DatosRegistroPaciente(null, null, null, null, null, null, "1"), "contrasenia"))
                 .hasSize(1);
         assertThat(validador.validateProperty(
                 new DatosRegistroMedico(null, null, null, null, null, null, "1"), "contrasenia"))

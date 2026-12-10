@@ -36,6 +36,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
             email: data.email,
             telefono: data.telefono,
             documento: data.dni,
+            fechaNacimiento: data.fechaNacimiento,
             direccion: data.direccion,
             contrasenia: data.password,
         });
