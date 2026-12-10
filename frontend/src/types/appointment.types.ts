@@ -1,8 +1,10 @@
 import type { Especialidad } from '@/types/medico.types';
 
-export type EstadoConsulta = 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA';
+// NO_ASISTIO: el paciente no vino, y el médico lo marcó (docs/adr/0020).
+export type EstadoConsulta = 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA' | 'NO_ASISTIO';
 
-// Por qué se cancela una consulta: MotivoCancelamiento del backend.
+// Por qué se cancela una consulta: MotivoCancelamiento del backend. «El médico canceló» no lo elige nadie: lo ponen
+// la aprobación de un pedido del médico (docs/adr/0021) y la baja del médico.
 export type MotivoCancelamiento = 'PACIENTE_DESISTIO' | 'MEDICO_CANCELO' | 'OTROS';
 
 // Vista del PACIENTE: le importa quién es su médico.
@@ -22,9 +24,24 @@ export interface MedicoAppointment {
     id: number;
     idPaciente: number;
     pacienteNombre: string;
+    // Los años cumplidos del paciente hoy, o null si no se sabe su fecha de nacimiento (docs/adr/0019).
+    pacienteEdad: number | null;
     idMedico: number;
     fecha: string;
     estado: EstadoConsulta;
+    // El último pedido de cancelación del médico para esta consulta, o null si no pidió ninguno (docs/adr/0021).
+    cancelacion: CancelacionPedida | null;
+}
+
+// Cómo va un pedido de cancelación del médico: espera respuesta, o un administrador lo aprobó o lo rechazó
+// (docs/adr/0021).
+export type EstadoSolicitudDeCancelacion = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+
+// Lo que ve el médico de su pedido de cancelación (DatosCancelacionPedida).
+export interface CancelacionPedida {
+    estado: EstadoSolicitudDeCancelacion;
+    motivo: string;
+    respuesta: string | null; // por qué no se aprobó
 }
 
 export interface NewAppointmentRequest {

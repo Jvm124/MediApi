@@ -1,5 +1,8 @@
 package com.voll.api.controller;
 
+import com.voll.api.domain.cancelacion.DatosCancelacionPedida;
+import com.voll.api.domain.cancelacion.DatosPedidoDeCancelacion;
+import com.voll.api.domain.cancelacion.SolicitudesDeCancelacion;
 import com.voll.api.domain.consulta.*;
 import com.voll.api.domain.usuario.Usuario;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -19,6 +22,7 @@ import java.util.List;
 public class ConsultaController {
 
     private final ReservaDeConsultas reserva;
+    private final SolicitudesDeCancelacion solicitudes;
 
     @PostMapping
     @PreAuthorize("hasAnyRole('PACIENTE', 'RECEPCIONISTA')")
@@ -61,16 +65,38 @@ public class ConsultaController {
         return ResponseEntity.ok(reserva.atender(id, usuarioLogueado));
     }
 
+    // El médico marca que el paciente no vino, desde 30 minutos después de la hora: PROGRAMADA -> NO_ASISTIO
+    // (docs/adr/0020). Es un POST, como atender: la consulta no se borra, cambia de estado.
+    @PostMapping("/{id}/no-asistio")
+    @PreAuthorize("hasRole('MEDICO')")
+    public ResponseEntity<DatosDetalleConsulta> marcarNoAsistio(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Usuario usuarioLogueado) {
+        return ResponseEntity.ok(reserva.marcarNoAsistio(id, usuarioLogueado));
+    }
+
     // Cancela, y la consulta queda CANCELADA con su motivo: no se borra. Por eso es un POST, como atender, y no un
     // DELETE, que además tendría que llevar el motivo en el cuerpo, algo que algunos proxies descartan (CAL-02).
-    // El motivo lo eligen recepción y el administrador; al paciente y al médico se lo pone ReservaDeConsultas.
+    // El motivo lo eligen recepción y el administrador; al paciente se lo pone ReservaDeConsultas. El médico ya no
+    // cancela directo: usa pedir-cancelacion (docs/adr/0021).
     @PostMapping("/{id}/cancelar")
-    @PreAuthorize("hasAnyRole('PACIENTE', 'MEDICO', 'RECEPCIONISTA', 'ADMINISTRADOR')")
+    @PreAuthorize("hasAnyRole('PACIENTE', 'RECEPCIONISTA', 'ADMINISTRADOR')")
     public ResponseEntity<Void> cancelar(
             @PathVariable Long id,
             @RequestBody @Valid DatosCancelamientoConsulta datos,
             @AuthenticationPrincipal Usuario usuarioLogueado) {
         reserva.cancelar(id, datos.motivo(), usuarioLogueado);
         return ResponseEntity.noContent().build();
+    }
+
+    // El médico pide cancelar una de sus consultas, con su motivo, y un administrador la aprueba o la rechaza en
+    // /solicitudes-cancelacion (docs/adr/0021). Responde cómo quedó el pedido, para mostrarlo en su agenda.
+    @PostMapping("/{id}/pedir-cancelacion")
+    @PreAuthorize("hasRole('MEDICO')")
+    public ResponseEntity<DatosCancelacionPedida> pedirCancelacion(
+            @PathVariable Long id,
+            @RequestBody @Valid DatosPedidoDeCancelacion datos,
+            @AuthenticationPrincipal Usuario usuarioLogueado) {
+        return ResponseEntity.ok(solicitudes.pedir(id, datos.motivo(), usuarioLogueado));
     }
 }

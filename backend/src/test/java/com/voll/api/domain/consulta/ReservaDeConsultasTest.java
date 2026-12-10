@@ -1,6 +1,10 @@
 package com.voll.api.domain.consulta;
 
 import com.voll.api.domain.ValidacionException;
+import com.voll.api.domain.cancelacion.DatosCancelacionPedida;
+import com.voll.api.domain.cancelacion.EstadoSolicitudDeCancelacion;
+import com.voll.api.domain.cancelacion.SolicitudDeCancelacion;
+import com.voll.api.domain.cancelacion.SolicitudDeCancelacionRepository;
 import com.voll.api.domain.consulta.validaciones.ValidadorCancelamientoDeConsulta;
 import com.voll.api.domain.consulta.validaciones.ValidadorDeConsultas;
 import com.voll.api.domain.medico.Especialidad;
@@ -23,6 +27,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -32,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -56,6 +62,8 @@ class ReservaDeConsultasTest {
     @Mock
     private ConsultaRepository consultaRepository;
     @Mock
+    private SolicitudDeCancelacionRepository solicitudRepository;
+    @Mock
     private ValidadorDeConsultas validador;
     @Mock
     private ValidadorCancelamientoDeConsulta validadorDeCancelacion;
@@ -73,7 +81,7 @@ class ReservaDeConsultasTest {
     // en esa hora de Lima (SEC-07).
     private ReservaDeConsultas reservaALas(LocalDateTime horaEnLima) {
         var reloj = Clock.fixed(horaEnLima.atZone(ZONA_DE_LA_CLINICA).toInstant(), ZONA_DE_LA_CLINICA);
-        return new ReservaDeConsultas(medicoRepository, pacienteRepository, consultaRepository,
+        return new ReservaDeConsultas(medicoRepository, pacienteRepository, consultaRepository, solicitudRepository,
                 List.of(validador), List.of(validadorDeCancelacion), reloj);
     }
 
@@ -252,16 +260,20 @@ class ReservaDeConsultasTest {
         assertThat(consulta.getMotivo()).isEqualTo(MotivoCancelamiento.PACIENTE_DESISTIO);
     }
 
+    // El médico ya no cancela directo: pide la cancelación desde su agenda, y la aprueba un administrador
+    // (docs/adr/0021). El findById es lenient porque la regla se revisa antes de buscar la consulta.
     @Test
-    @DisplayName("Un médico cancela su propia consulta, y el motivo es «El médico canceló», aunque envíe otro")
-    void unMedicoCancelaSuConsulta() {
+    @DisplayName("Un médico ya no cancela directo, ni siquiera su consulta: la pide, y la aprueba un administrador")
+    void unMedicoNoCancelaDirecto() {
         var consulta = consultaProgramada(medico(1L), paciente(2L));
-        when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
+        lenient().when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
 
-        reserva.cancelar(10L, MotivoCancelamiento.PACIENTE_DESISTIO, usuarioMedico(medico(1L)));
-
-        assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.CANCELADA);
-        assertThat(consulta.getMotivo()).isEqualTo(MotivoCancelamiento.MEDICO_CANCELO);
+        assertThatThrownBy(() -> reserva.cancelar(
+                10L, MotivoCancelamiento.MEDICO_CANCELO, usuarioMedico(medico(1L))))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessageContaining("pide la cancelación desde su agenda");
+        assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.PROGRAMADA);
+        verifyNoInteractions(validadorDeCancelacion);
     }
 
     @Test
@@ -278,16 +290,18 @@ class ReservaDeConsultasTest {
         verifyNoInteractions(validadorDeCancelacion);
     }
 
-    @Test
-    @DisplayName("Un médico no puede cancelar la consulta de otro médico")
-    void unMedicoNoCancelaLaDeOtro() {
+    // «El médico canceló» solo lo ponen la aprobación de una solicitud y la baja del médico (CancelacionPorBaja).
+    @ParameterizedTest
+    @EnumSource(value = Rol.class, names = {"RECEPCIONISTA", "ADMINISTRADOR"})
+    @DisplayName("Recepción y el administrador no eligen «El médico canceló»: el médico pide la cancelación")
+    void nadieEligeElMedicoCancelo(Rol rol) {
         var consulta = consultaProgramada(medico(1L), paciente(2L));
-        when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
+        lenient().when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
 
         assertThatThrownBy(() -> reserva.cancelar(
-                10L, MotivoCancelamiento.MEDICO_CANCELO, usuarioMedico(medico(4L))))
+                10L, MotivoCancelamiento.MEDICO_CANCELO, new Usuario("personal@ejemplo.com", "sin-uso", rol)))
                 .isInstanceOf(ValidacionException.class)
-                .hasMessageContaining("no es tuya");
+                .hasMessageContaining("pide la cancelación desde su agenda");
         assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.PROGRAMADA);
     }
 
@@ -382,6 +396,113 @@ class ReservaDeConsultasTest {
         assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.PROGRAMADA);
     }
 
+    // ----- «No asistió» (docs/adr/0020) -----
+
+    @Test
+    @DisplayName("A las 10:29, el médico todavía no puede marcar que el paciente de las 10:00 no vino")
+    void noAsistioAntesDeLaMediaHora() {
+        var consulta = consultaProgramada(medico(1L), paciente(2L));
+        when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
+        reserva = reservaALas(LUNES_A_LAS_10.plusMinutes(29));
+
+        assertThatThrownBy(() -> reserva.marcarNoAsistio(10L, usuarioMedico(medico(1L))))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("«No asistió» se puede marcar desde 30 minutos después de la hora de la consulta");
+        assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.PROGRAMADA);
+    }
+
+    @Test
+    @DisplayName("Desde las 10:30, el médico marca que el paciente de las 10:00 no vino")
+    void noAsistioALaMediaHora() {
+        var consulta = consultaProgramada(medico(1L), paciente(2L));
+        when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
+        reserva = reservaALas(LUNES_A_LAS_10.plusMinutes(30));
+
+        var detalle = reserva.marcarNoAsistio(10L, usuarioMedico(medico(1L)));
+
+        assertThat(detalle.estado()).isEqualTo(EstadoConsulta.NO_ASISTIO);
+        assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.NO_ASISTIO);
+    }
+
+    @Test
+    @DisplayName("Otro médico no puede marcar «No asistió» en una consulta que no es suya")
+    void otroMedicoNoMarcaNoAsistio() {
+        var consulta = consultaProgramada(medico(1L), paciente(2L));
+        when(consultaRepository.findById(10L)).thenReturn(Optional.of(consulta));
+
+        assertThatThrownBy(() -> reserva.marcarNoAsistio(10L, usuarioMedico(medico(4L))))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Solo puedes marcar consultas asignadas a ti");
+        assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.PROGRAMADA);
+    }
+
+    @Test
+    @DisplayName("Una consulta atendida ya no se marca «No asistió», y una «No asistió» ya no se atiende")
+    void unaMarcaNoSeCambiaPorLaOtra() {
+        var atendida = consultaProgramada(medico(1L), paciente(2L));
+        atendida.atender(LUNES_A_LAS_10);
+        var noVino = consultaProgramada(medico(1L), paciente(2L));
+        noVino.marcarNoAsistio(LUNES_A_LAS_10.plusMinutes(30));
+
+        assertThatThrownBy(() -> atendida.marcarNoAsistio(LUNES_A_LAS_10.plusHours(1)))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Solo se puede marcar «No asistió» en una consulta programada");
+        assertThatThrownBy(() -> noVino.atender(LUNES_A_LAS_10.plusHours(1)))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Solo se puede atender una consulta programada");
+        assertThat(atendida.getEstado()).isEqualTo(EstadoConsulta.ATENDIDA);
+        assertThat(noVino.getEstado()).isEqualTo(EstadoConsulta.NO_ASISTIO);
+    }
+
+    // ----- La agenda del médico -----
+
+    // En la clínica es el lunes 16 de noviembre de 2026. Quien nació el 17 de noviembre de 1990 cumple 36 mañana: hoy
+    // tiene 35. Si la edad se calculara con otro día que el del reloj de la clínica, saldría otra.
+    @Test
+    @DisplayName("La agenda dice la edad de cada paciente, con el día de hoy en Lima, y nada si no se sabe")
+    void laAgendaDiceLaEdadDelPaciente() {
+        var medico = medico(1L);
+        var nacidoUnDiaDespues = new Paciente(2L, "Luis Pérez", true, null, null, null, null, null, null,
+                LocalDate.of(1990, 11, 17));
+        var sinFecha = paciente(3L);
+        when(consultaRepository.buscarProgramadasDelMedico(1L, EstadoConsulta.PROGRAMADA)).thenReturn(List.of(
+                consultaProgramada(medico, nacidoUnDiaDespues), consultaProgramada(medico, sinFecha)));
+
+        var agenda = reserva.listarConsultasDelMedico(usuarioMedico(medico));
+
+        assertThat(agenda).extracting(DatosDetalleConsultaMedico::pacienteEdad).containsExactly(35, null);
+    }
+
+    // La primera consulta tiene un pedido rechazado y otro nuevo: sale el nuevo, que es el que espera respuesta.
+    @Test
+    @DisplayName("La agenda dice, de cada consulta, el último pedido de cancelación del médico, y nada si no pidió")
+    void laAgendaDiceElUltimoPedidoDeCancelacion() {
+        var medico = medico(1L);
+        var cuenta = usuarioMedico(medico);
+        var conDosPedidos = new Consulta(10L, medico, paciente(2L), LUNES_A_LAS_10.plusDays(1), null,
+                EstadoConsulta.PROGRAMADA);
+        var conUnRechazo = new Consulta(11L, medico, paciente(3L), LUNES_A_LAS_10.plusDays(2), null,
+                EstadoConsulta.PROGRAMADA);
+        var sinPedidos = new Consulta(12L, medico, paciente(4L), LUNES_A_LAS_10.plusDays(3), null,
+                EstadoConsulta.PROGRAMADA);
+        when(consultaRepository.buscarProgramadasDelMedico(1L, EstadoConsulta.PROGRAMADA))
+                .thenReturn(List.of(conDosPedidos, conUnRechazo, sinPedidos));
+        var primero = rechazado(conDosPedidos, cuenta, "Ya hay otro médico de guardia", LUNES_A_LAS_10);
+        var rechazo = rechazado(conUnRechazo, cuenta, "No hay quién te reemplace", LUNES_A_LAS_10.plusMinutes(5));
+        var nuevo = new SolicitudDeCancelacion(conDosPedidos, "Me operan ese día", cuenta,
+                LUNES_A_LAS_10.plusMinutes(10));
+        when(solicitudRepository.findByConsultaIdInOrderByPedidaEnAscIdAsc(List.of(10L, 11L, 12L)))
+                .thenReturn(List.of(primero, rechazo, nuevo));
+
+        var agenda = reserva.listarConsultasDelMedico(cuenta);
+
+        assertThat(agenda).extracting(DatosDetalleConsultaMedico::cancelacion).containsExactly(
+                new DatosCancelacionPedida(EstadoSolicitudDeCancelacion.PENDIENTE, "Me operan ese día", null),
+                new DatosCancelacionPedida(EstadoSolicitudDeCancelacion.RECHAZADA, "Tengo un congreso ese día",
+                        "No hay quién te reemplace"),
+                null);
+    }
+
     // ----- Datos de prueba -----
 
     private static Medico medico(Long id) {
@@ -389,7 +510,7 @@ class ReservaDeConsultasTest {
     }
 
     private static Paciente paciente(Long id) {
-        return new Paciente(id, "Luis Pérez", true, null, null, null, null, null, null);
+        return new Paciente(id, "Luis Pérez", true, null, null, null, null, null, null, null);
     }
 
     private static Consulta consultaProgramada(Medico medico, Paciente paciente) {
@@ -410,6 +531,15 @@ class ReservaDeConsultasTest {
 
     private static Usuario recepcionista() {
         return new Usuario("recepcion@ejemplo.com", "sin-uso", Rol.RECEPCIONISTA);
+    }
+
+    // Un pedido de cancelación del médico, que un administrador rechazó un minuto después con esa respuesta.
+    private static SolicitudDeCancelacion rechazado(Consulta consulta, Usuario medico, String respuesta,
+                                                    LocalDateTime pedidaEn) {
+        var solicitud = new SolicitudDeCancelacion(consulta, "Tengo un congreso ese día", medico, pedidaEn);
+        solicitud.rechazar(new Usuario("admin@ejemplo.com", "sin-uso", Rol.ADMINISTRADOR), respuesta,
+                pedidaEn.plusMinutes(1));
+        return solicitud;
     }
 
     // Lo que llega cuando la base rechaza la consulta por la regla con ese nombre: el error de Spring envuelve el de

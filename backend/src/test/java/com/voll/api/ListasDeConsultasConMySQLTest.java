@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.mysql.MySQLContainer;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -103,7 +104,8 @@ class ListasDeConsultasConMySQLTest {
         var medico = medicoRepository.save(new Medico(new DatosRegistroMedico("Ana Torres", "ana@ejemplo.com",
                 "912345678", "10000001", Especialidad.CARDIOLOGIA, direccion(), "Clave-de-prueba-1")));
         var paciente = pacienteRepository.save(new Paciente(new DatosRegistroPaciente("Luis Prado",
-                "luis@ejemplo.com", "987654321", "20000001", direccion(), "Clave-de-prueba-1")));
+                "luis@ejemplo.com", "987654321", "20000001", LocalDate.of(1990, 3, 12), direccion(),
+                "Clave-de-prueba-1")));
         consultaRepository.save(new Consulta(medico, paciente, LUNES_A_LAS_10));
         idPaciente = paciente.getId();
 

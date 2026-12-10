@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 @Table(name = "consultas")
@@ -18,6 +19,11 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @EqualsAndHashCode(of = "id")
 public class Consulta {
+
+    // Cuánto espera el médico a un paciente antes de poder marcar que no vino: el rango promedio de una consulta
+    // (docs/adr/0020). La consulta sigue ocupando su hora entera (docs/adr/0015).
+    public static final Duration ESPERA_PARA_NO_ASISTIO = Duration.ofMinutes(30);
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -56,6 +62,20 @@ public class Consulta {
             throw new ValidacionException("Solo se puede marcar como atendida desde la hora de la consulta");
         }
         this.estado = EstadoConsulta.ATENDIDA;
+    }
+
+    // PROGRAMADA -> NO_ASISTIO. El paciente no vino: el médico lo marca desde 30 minutos después de la hora de la
+    // consulta; antes, el paciente todavía puede llegar. Sin esta marca, la consulta se quedaba PROGRAMADA para
+    // siempre, porque ya no se puede cancelar (docs/adr/0020).
+    public void marcarNoAsistio(LocalDateTime ahora) {
+        if (this.estado != EstadoConsulta.PROGRAMADA) {
+            throw new ValidacionException("Solo se puede marcar «No asistió» en una consulta programada");
+        }
+        if (ahora.isBefore(this.fecha.plus(ESPERA_PARA_NO_ASISTIO))) {
+            throw new ValidacionException(
+                    "«No asistió» se puede marcar desde 30 minutos después de la hora de la consulta");
+        }
+        this.estado = EstadoConsulta.NO_ASISTIO;
     }
 
     // PROGRAMADA -> CANCELADA. Ya no se puede cancelar una atendida ni una ya cancelada.

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Users, Stethoscope } from 'lucide-react';
-import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
+import DashboardLayout from '@/components/dashboard/DashboardLayout';
+import { NAV_ADMIN } from '@/components/dashboard/navAdmin';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import PasswordInput from '@/components/ui/PasswordInput';
@@ -20,11 +20,6 @@ import {
 } from '@/schemas/registrarMedicoSchema';
 import type { Page } from '@/types/usuario.types';
 import type { MedicoLista } from '@/types/medico.types';
-
-const nav: NavItem[] = [
-    { label: 'Usuarios', to: '/admin', icon: Users },
-    { label: 'Médicos', to: '/admin/medicos', icon: Stethoscope },
-];
 
 // El formulario vacío, con la especialidad sin elegir. Se le pasa a reset() a propósito, como en el alta de
 // usuarios: sin valores, reset() vacía los campos con el form.reset() del navegador, que React no ve, y si luego
@@ -123,14 +118,20 @@ const AdminMedicosPage = () => {
     };
 
     return (
-        <DashboardLayout title="Médicos" navItems={nav}>
+        <DashboardLayout title="Médicos" navItems={NAV_ADMIN}>
             <div className="space-y-6">
                 <Card className="p-6">
                     <h2 className="text-lg font-semibold mb-4">Registrar médico</h2>
                     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 md:grid-cols-2" noValidate>
-                        <Input placeholder="Nombre" {...register('nombre')} error={errors.nombre?.message} />
+                        {/* Los mismos campos y avisos que el registro de pacientes (datosPersonalesSchema). */}
+                        <Input
+                            placeholder="Nombre completo"
+                            {...register('nombre')}
+                            error={errors.nombre?.message}
+                        />
                         <div>
                             <select
+                                aria-label="Especialidad"
                                 {...register('especialidad')}
                                 className={`input-field ${errors.especialidad ? 'border-red-500' : ''}`}
                             >
@@ -144,14 +145,31 @@ const AdminMedicosPage = () => {
                             {errors.especialidad && <p className="text-red-500 text-xs mt-1">{errors.especialidad.message}</p>}
                         </div>
 
-                        <Input type="email" placeholder="Correo" {...register('email')} error={errors.email?.message} />
+                        <Input
+                            type="email"
+                            placeholder="Correo electrónico"
+                            {...register('email')}
+                            error={errors.email?.message}
+                        />
                         <PasswordInput
                             placeholder="Contraseña"
                             {...register('contrasenia')}
                             error={errors.contrasenia?.message}
                         />
-                        <Input placeholder="Teléfono" {...register('telefono')} error={errors.telefono?.message} />
-                        <Input placeholder="Documento (DNI)" {...register('documento')} error={errors.documento?.message} />
+                        <Input
+                            placeholder="Teléfono"
+                            maxLength={9}
+                            inputMode="numeric"
+                            {...register('telefono')}
+                            error={errors.telefono?.message}
+                        />
+                        <Input
+                            placeholder="DNI"
+                            maxLength={8}
+                            inputMode="numeric"
+                            {...register('documento')}
+                            error={errors.documento?.message}
+                        />
 
                         <div className="md:col-span-2 pt-2 text-sm font-semibold text-gray-500">Dirección</div>
                         <FormProvider {...formulario}>
