@@ -23,6 +23,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -382,6 +383,25 @@ class ReservaDeConsultasTest {
         assertThat(consulta.getEstado()).isEqualTo(EstadoConsulta.PROGRAMADA);
     }
 
+    // ----- La agenda del médico -----
+
+    // En la clínica es el lunes 16 de noviembre de 2026. Quien nació el 17 de noviembre de 1990 cumple 36 mañana: hoy
+    // tiene 35. Si la edad se calculara con otro día que el del reloj de la clínica, saldría otra.
+    @Test
+    @DisplayName("La agenda dice la edad de cada paciente, con el día de hoy en Lima, y nada si no se sabe")
+    void laAgendaDiceLaEdadDelPaciente() {
+        var medico = medico(1L);
+        var nacidoUnDiaDespues = new Paciente(2L, "Luis Pérez", true, null, null, null, null, null, null,
+                LocalDate.of(1990, 11, 17));
+        var sinFecha = paciente(3L);
+        when(consultaRepository.buscarProgramadasDelMedico(1L, EstadoConsulta.PROGRAMADA)).thenReturn(List.of(
+                consultaProgramada(medico, nacidoUnDiaDespues), consultaProgramada(medico, sinFecha)));
+
+        var agenda = reserva.listarConsultasDelMedico(usuarioMedico(medico));
+
+        assertThat(agenda).extracting(DatosDetalleConsultaMedico::pacienteEdad).containsExactly(35, null);
+    }
+
     // ----- Datos de prueba -----
 
     private static Medico medico(Long id) {
@@ -389,7 +409,7 @@ class ReservaDeConsultasTest {
     }
 
     private static Paciente paciente(Long id) {
-        return new Paciente(id, "Luis Pérez", true, null, null, null, null, null, null);
+        return new Paciente(id, "Luis Pérez", true, null, null, null, null, null, null, null);
     }
 
     private static Consulta consultaProgramada(Medico medico, Paciente paciente) {

@@ -183,6 +183,14 @@ public class PacienteService {
         return new DatosDetallePaciente(paciente);
     }
 
+    // 7) Si se registró antes de que se pidiera, completa su fecha de nacimiento, una sola vez (docs/adr/0019).
+    @Transactional
+    public DatosDetallePaciente completarFechaDeNacimiento(DatosFechaDeNacimiento datos, Usuario usuarioLogueado) {
+        var paciente = buscarActivo(idPacienteDelToken(usuarioLogueado));
+        paciente.completarFechaDeNacimiento(datos.fechaNacimiento());
+        return new DatosDetallePaciente(paciente);
+    }
+
     @Transactional
     public void eliminar(Long id, Usuario usuarioLogueado) {
         if (usuarioLogueado.getRol() == Rol.PACIENTE

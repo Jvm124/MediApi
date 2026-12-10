@@ -24,6 +24,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -380,7 +381,7 @@ class PacienteServiceTest {
     @DisplayName("La lista de recepción dice qué pacientes ya tienen cuenta web, con una sola consulta por página")
     void laListaDiceQuienTieneCuentaWeb() {
         var conCuenta = paciente();
-        var deMostrador = new Paciente(3L, "Ana Ruiz", true, "ana@ejemplo.com", null, null, null, null, null);
+        var deMostrador = new Paciente(3L, "Ana Ruiz", true, "ana@ejemplo.com", null, null, null, null, null, null);
         var pagina = PageRequest.of(0, 10);
         when(pacienteRepository.findAllByActivoTrue(pagina))
                 .thenReturn(new PageImpl<>(List.of(conCuenta, deMostrador), pagina, 2));
@@ -569,15 +570,45 @@ class PacienteServiceTest {
         assertThat(paciente.getDireccion().getCalle()).isEqualTo("Av. Arequipa");
     }
 
+    // ----- La fecha de nacimiento que completa quien se registró antes de que se pidiera (docs/adr/0019) -----
+
+    @Test
+    @DisplayName("Un paciente sin fecha de nacimiento la completa desde «Mi perfil»")
+    void completaSuFechaDeNacimiento() {
+        var paciente = pacienteConDatos();
+        when(pacienteRepository.findById(ID_PACIENTE)).thenReturn(Optional.of(paciente));
+
+        var ficha = pacienteService.completarFechaDeNacimiento(
+                new DatosFechaDeNacimiento(LocalDate.of(1990, 3, 12)), cuentaDe(paciente, EstadoUsuario.ACTIVO));
+
+        assertThat(ficha.fechaNacimiento()).isEqualTo(LocalDate.of(1990, 3, 12));
+        assertThat(paciente.getFechaNacimiento()).isEqualTo(LocalDate.of(1990, 3, 12));
+    }
+
+    @Test
+    @DisplayName("Con la fecha de nacimiento ya registrada, no la cambia por otra")
+    void noCambiaUnaFechaYaRegistrada() {
+        var paciente = pacienteConDatos();
+        paciente.completarFechaDeNacimiento(LocalDate.of(1990, 3, 12));
+        when(pacienteRepository.findById(ID_PACIENTE)).thenReturn(Optional.of(paciente));
+
+        assertThatThrownBy(() -> pacienteService.completarFechaDeNacimiento(
+                new DatosFechaDeNacimiento(LocalDate.of(1991, 3, 12)), cuentaDe(paciente, EstadoUsuario.ACTIVO)))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("Tu fecha de nacimiento ya está registrada");
+        assertThat(paciente.getFechaNacimiento()).isEqualTo(LocalDate.of(1990, 3, 12));
+    }
+
     // Una ficha activa, con su correo y sin código de activación.
     private static Paciente paciente() {
-        return new Paciente(ID_PACIENTE, "Luis Pérez", true, CORREO_PACIENTE, null, null, null, null, null);
+        return new Paciente(ID_PACIENTE, "Luis Pérez", true, CORREO_PACIENTE, null, null, null, null, null, null);
     }
 
     // La misma ficha, con teléfono, DNI y dirección, para «Mi perfil».
     private static Paciente pacienteConDatos() {
         var direccion = new Direccion("Av. Arequipa", "1200", null, "Miraflores", "Lima", "15074", "Lima");
-        return new Paciente(ID_PACIENTE, "Luis Pérez", true, CORREO_PACIENTE, "987654321", DNI, direccion, null, null);
+        return new Paciente(ID_PACIENTE, "Luis Pérez", true, CORREO_PACIENTE, "987654321", DNI, direccion, null, null,
+                null);
     }
 
     // Una ficha activa con un código que vence a esa hora. Su huella es «huella-del-codigo».
@@ -589,7 +620,7 @@ class PacienteServiceTest {
 
     // Un registro web con el correo y el DNI de las pruebas. Sin dirección: estas pruebas terminan antes de usarla.
     private static DatosRegistroPaciente registroWeb() {
-        return new DatosRegistroPaciente("Luis Pérez", CORREO_PACIENTE, "987654321", DNI, null, CONTRASENIA);
+        return new DatosRegistroPaciente("Luis Pérez", CORREO_PACIENTE, "987654321", DNI, null, null, CONTRASENIA);
     }
 
     private static Usuario cuentaDe(Paciente paciente, EstadoUsuario estado) {

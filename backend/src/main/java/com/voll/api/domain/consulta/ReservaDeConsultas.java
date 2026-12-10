@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -122,10 +123,12 @@ public class ReservaDeConsultas {
         if (medico == null) {
             throw new ValidacionException("Tu cuenta no tiene un registro de médico asociado");
         }
+        // La edad de cada paciente se calcula con el día de hoy en Lima (docs/adr/0019).
+        var hoy = LocalDate.now(reloj);
         return consultaRepository
                 .buscarProgramadasDelMedico(medico.getId(), EstadoConsulta.PROGRAMADA)
                 .stream()
-                .map(DatosDetalleConsultaMedico::new)
+                .map(consulta -> new DatosDetalleConsultaMedico(consulta, hoy))
                 .toList();
     }
 

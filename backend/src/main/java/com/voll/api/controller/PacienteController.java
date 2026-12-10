@@ -114,6 +114,15 @@ public class PacienteController {
         return ResponseEntity.ok(pacienteService.actualizarPerfil(datos, usuarioLogueado));
     }
 
+    // Un paciente registrado antes de que se pidiera completa su fecha de nacimiento, una sola vez (docs/adr/0019).
+    // Después ya no la cambia: va con su DNI, como su nombre.
+    @PutMapping("/me/fecha-nacimiento")
+    @PreAuthorize("hasRole('PACIENTE')")
+    public ResponseEntity<DatosDetallePaciente> completarFechaDeNacimiento(
+            @RequestBody @Valid DatosFechaDeNacimiento datos, @AuthenticationPrincipal Usuario usuarioLogueado) {
+        return ResponseEntity.ok(pacienteService.completarFechaDeNacimiento(datos, usuarioLogueado));
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'PACIENTE')")
     public ResponseEntity<Void> eliminarPaciente(
