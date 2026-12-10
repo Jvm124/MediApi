@@ -11,14 +11,16 @@ import org.springframework.stereotype.Component;
 public class ValidadorMedicoActivo implements ValidadorDeConsultas {
     private final MedicoRepository medicoRepository;
     public void validar(DatosReservaConsulta datos){
-        //eleccion del medico opcional
+        // El médico es opcional: sin él, ReservaDeConsultas elige uno libre de la especialidad.
         if(datos.idMedico()==null){
             return;
         }
 
         var medicoEstadoActivo = medicoRepository.findActivoById(datos.idMedico());
+        // La ficha está inactiva cuando la cuenta del médico está suspendida o dada de baja (BUG-05). El mensaje es
+        // el mismo que da MedicoService.
         if (!medicoEstadoActivo){
-            throw new ValidacionException("Consulta no puede ser reservada con medico inactivo");
+            throw new ValidacionException("El médico está suspendido o dado de baja");
         }
     }
 }

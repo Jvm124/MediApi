@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 
 /**
  * Todos los errores se responden con el formato ProblemDetail (RFC 9457), que Spring ya trae:
- * {"title": "Bad Request", "status": 400, "detail": "Ya existe un paciente con ese email", "instance": "/pacientes"}.
+ * {"title": "Bad Request", "status": 400, "detail": "Ya existe un paciente con ese correo", "instance": "/pacientes"}.
  * El mensaje para el usuario va siempre en "detail", que es lo que muestra el frontend
  * (frontend/src/utils/getErrorMessage.ts).
  *

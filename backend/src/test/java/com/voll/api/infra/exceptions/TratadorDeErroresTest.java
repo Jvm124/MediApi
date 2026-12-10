@@ -46,7 +46,7 @@ class TratadorDeErroresTest {
     static class ControladorDePrueba {
         @GetMapping("/regla-rota")
         void reglaRota() {
-            throw new ValidacionException("Ya existe un paciente con ese email");
+            throw new ValidacionException("Ya existe un paciente con ese correo");
         }
 
         @GetMapping("/no-existe")
@@ -94,7 +94,7 @@ class TratadorDeErroresTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.detail").value("Ya existe un paciente con ese email"));
+                .andExpect(jsonPath("$.detail").value("Ya existe un paciente con ese correo"));
     }
 
     @Test

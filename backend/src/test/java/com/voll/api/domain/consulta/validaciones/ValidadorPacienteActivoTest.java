@@ -37,7 +37,7 @@ class ValidadorPacienteActivoTest {
 
         assertThatThrownBy(() -> validador.validar(new DatosReservaConsulta(1L, 2L, LUNES_A_LAS_10, null)))
                 .isInstanceOf(ValidacionException.class)
-                .hasMessageContaining("paciente excluido");
+                .hasMessage("El paciente está suspendido o dado de baja");
     }
 
     @Test
