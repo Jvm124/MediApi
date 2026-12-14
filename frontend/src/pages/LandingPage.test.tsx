@@ -29,12 +29,12 @@ describe('LandingPage', () => {
         Element.prototype.scrollIntoView = original;
     });
 
-    it('al llegar con /#news, baja hasta las noticias', () => {
-        dibujar('/#news');
+    it('al llegar con /#about, baja hasta «Sobre nosotros»', () => {
+        dibujar('/#about');
 
         expect(bajar).toHaveBeenCalledOnce();
         // mock.contexts guarda el this de cada llamada: el elemento al que se le pidió bajar.
-        expect(bajar.mock.contexts[0]).toBe(document.getElementById('news'));
+        expect(bajar.mock.contexts[0]).toBe(document.getElementById('about'));
     });
 
     it('sin sección en la dirección, se queda arriba', () => {

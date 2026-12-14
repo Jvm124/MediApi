@@ -40,11 +40,12 @@ describe('Navbar', () => {
         expect(screen.queryByRole('link', { name: 'Mi panel' })).not.toBeInTheDocument();
     });
 
-    it('«Sobre nosotros» y «Noticias» llevan a su sección de la portada, desde cualquier página', () => {
+    // La portada ya no tiene noticias (docs/adr/0024), y la barra tampoco las ofrece.
+    it('«Sobre nosotros» lleva a su sección de la portada, desde cualquier página, y no hay «Noticias»', () => {
         vi.mocked(useAuth).mockReturnValue(sesion(null));
         dibujar();
 
         expect(screen.getByRole('link', { name: 'Sobre nosotros' })).toHaveAttribute('href', '/#about');
-        expect(screen.getByRole('link', { name: 'Noticias' })).toHaveAttribute('href', '/#news');
+        expect(screen.queryByRole('link', { name: 'Noticias' })).not.toBeInTheDocument();
     });
 });

@@ -24,7 +24,6 @@ const Navbar = () => {
                 <ul className="hidden md:flex items-center gap-8">
                     <li><NavLink to="/" end className={linkClass}>Inicio</NavLink></li>
                     <li><Link to="/#about" className="text-gray-700 hover:text-primary">Sobre nosotros</Link></li>
-                    <li><Link to="/#news" className="text-gray-700 hover:text-primary">Noticias</Link></li>
                 </ul>
 
                 {loading ? (
