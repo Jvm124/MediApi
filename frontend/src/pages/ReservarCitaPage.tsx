@@ -13,6 +13,7 @@ import Card from '@/components/ui/Card';
 import Spinner from '@/components/ui/Spinner';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 import { ESPECIALIDAD_TEXTO } from '@/utils/especialidades';
+import type { EstadoAlReservar } from '@/types/appointment.types';
 
 const ReservarCitaPage = () => {
     const navigate = useNavigate();
@@ -48,11 +49,14 @@ const ReservarCitaPage = () => {
     const onSubmit = async (data: ReservarFormData) => {
         setServerError('');
         try {
-            await appointmentsApi.create({
+            const reservada = await appointmentsApi.create({
                 idMedico: data.idMedico,
                 fecha: data.fecha,
             });
-            navigate('/paciente');
+            // «Mis citas» dice qué cita se reservó: la recibe en el estado de la navegación. Antes se llegaba sin
+            // ningún aviso, y no se sabía si la reserva había salido.
+            const estado: EstadoAlReservar = { reservada };
+            navigate('/paciente', { state: estado });
         } catch (err) {
             setServerError(getErrorMessage(err, 'No se pudo realizar la reserva'));
         }
