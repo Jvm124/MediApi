@@ -14,10 +14,10 @@ import type { Appointment, MotivoCancelamiento } from '@/types/appointment.types
 
 const nav: NavItem[] = [{ label: 'Pacientes', to: '/recepcion', icon: Users }];
 
-// Los valores de MotivoCancelamiento del backend, con el texto que ve recepción.
+// Los valores de MotivoCancelamiento del backend que elige recepción, con su texto. «El médico canceló» no está:
+// el médico pide la cancelación desde su agenda, y la aprueba un administrador (docs/adr/0021).
 const MOTIVOS: { valor: MotivoCancelamiento; texto: string }[] = [
     { valor: 'PACIENTE_DESISTIO', texto: 'El paciente desistió' },
-    { valor: 'MEDICO_CANCELO', texto: 'El médico canceló' },
     { valor: 'OTROS', texto: 'Otro motivo' },
 ];
 

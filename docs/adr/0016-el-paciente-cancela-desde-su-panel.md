@@ -1,7 +1,7 @@
 # 0016 — El paciente cancela desde su panel, y el motivo depende de quién cancela
 
 - **Fecha:** 2026-12-09
-- **Estado:** aceptada
+- **Estado:** aceptada. Lo que dice sobre el médico lo cambió el [ADR 0021](0021-el-medico-pide-la-cancelacion.md): ya no cancela directo, pide la cancelación.
 
 ## Contexto
 

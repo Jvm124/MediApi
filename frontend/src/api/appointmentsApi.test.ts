@@ -23,4 +23,13 @@ describe('appointmentsApi, en la agenda del médico', () => {
 
         expect(axiosClient.post).toHaveBeenCalledWith('/consultas/10/no-asistio', {});
     });
+
+    // El médico no cancela: pide la cancelación, con su motivo (docs/adr/0021).
+    it('«Pedir cancelación» es un POST a /consultas/{id}/pedir-cancelacion, con el motivo', async () => {
+        await appointmentsApi.pedirCancelacion(10, 'Tengo una cirugía de emergencia');
+
+        expect(axiosClient.post).toHaveBeenCalledWith('/consultas/10/pedir-cancelacion', {
+            motivo: 'Tengo una cirugía de emergencia',
+        });
+    });
 });

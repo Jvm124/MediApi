@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Users, Stethoscope } from 'lucide-react';
-import DashboardLayout, { type NavItem } from '@/components/dashboard/DashboardLayout';
+import DashboardLayout from '@/components/dashboard/DashboardLayout';
+import { NAV_ADMIN } from '@/components/dashboard/navAdmin';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import PasswordInput from '@/components/ui/PasswordInput';
@@ -19,11 +19,6 @@ import {
     type RegistrarUsuarioFormData,
 } from '@/schemas/registrarUsuarioSchema';
 import type { UsuarioLista, EstadoUsuario, Page } from '@/types/usuario.types';
-
-const nav: NavItem[] = [
-    { label: 'Usuarios', to: '/admin', icon: Users },
-    { label: 'Médicos', to: '/admin/medicos', icon: Stethoscope },
-];
 
 const ESTADO_STYLES: Record<EstadoUsuario, string> = {
     ACTIVO: 'bg-green-100 text-green-700',
@@ -176,7 +171,7 @@ const AdminDashboardPage = () => {
     };
 
     return (
-        <DashboardLayout title="Administración" navItems={nav}>
+        <DashboardLayout title="Administración" navItems={NAV_ADMIN}>
             <div className="grid gap-6 lg:grid-cols-3">
                 <Card className="p-6 lg:col-span-1 h-fit">
                     <h2 className="text-lg font-semibold mb-4">Registrar usuario</h2>

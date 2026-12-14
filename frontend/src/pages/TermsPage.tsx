@@ -95,14 +95,22 @@ const TermsPage = () => {
                                 30 minutos de anticipación. No puedes tener dos citas de la misma especialidad el mismo
                                 día.
                             </li>
-                            <li>Para cancelar una cita, pídelo en recepción, con al menos 24 horas de anticipación.</li>
+                            <li>
+                                Puedes cancelar una cita desde «Mis citas» o en recepción, con al menos 24 horas de
+                                anticipación. Una cita cancelada deja de aparecer en «Mis citas».
+                            </li>
                             <li>
                                 Si no llegas a tu cita, tu médico puede registrar que no asististe, desde 30 minutos
                                 después de su hora.
                             </li>
                             <li>
-                                Si un médico deja de atender en la clínica, sus citas programadas se cancelan, y en
-                                MediApi las verás como canceladas.{' '}
+                                Tu médico no cancela tus citas por su cuenta: si no puede atenderte, pide la
+                                cancelación con su motivo, y la administración de la clínica decide. Si la aprueba, la
+                                clínica te avisa por teléfono.
+                            </li>
+                            <li>
+                                Si un médico deja de atender en la clínica, sus citas programadas se cancelan y dejan de
+                                aparecer en «Mis citas».{' '}
                                 <Falta>Cómo avisa la clínica para reprogramarlas</Falta>
                             </li>
                         </Lista>
@@ -175,7 +183,10 @@ const TermsPage = () => {
                     <Apartado titulo="3. Para qué los usa">
                         <Lista>
                             <li>Para crear y mantener tu cuenta.</li>
-                            <li>Para reservar, mostrar y cancelar tus citas.</li>
+                            <li>
+                                Para reservar, mostrar y cancelar tus citas, y para avisarte por teléfono si la clínica
+                                cancela una.
+                            </li>
                             <li>
                                 Para que tu médico vea en su agenda tu nombre, tu edad y la hora de tu cita, y para que
                                 recepción pueda reservar o cancelar citas por ti.
@@ -203,7 +214,8 @@ const TermsPage = () => {
                             <li>
                                 El personal de la clínica, solo lo que necesita para su trabajo: recepción ve tus datos
                                 de identificación y de contacto, y tus citas; tu médico, tu nombre, tu edad y las citas
-                                que tienes con él o con ella; y quien administra MediApi, las cuentas.
+                                que tienes con él o con ella; y quien administra MediApi, las cuentas y, si tu médico
+                                pide cancelar una de tus citas, esa cita, tu nombre y tu teléfono, para avisarte.
                             </li>
                             <li>
                                 La empresa que guarda los datos en sus servidores: <Falta>nombre y país</Falta>. Si los
