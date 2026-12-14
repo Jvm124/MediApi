@@ -39,6 +39,7 @@ Aquí queda registrado qué decidimos, qué falló y cómo se arregló, y qué i
 - [0017 — El paciente ve su ficha y corrige su teléfono y su dirección](adr/0017-el-paciente-ve-y-corrige-su-ficha.md)
 - [0018 — Recepción busca pacientes por nombre o DNI](adr/0018-recepcion-busca-pacientes-por-nombre-o-dni.md)
 - [0019 — La fecha de nacimiento del paciente](adr/0019-fecha-de-nacimiento-del-paciente.md)
+- [0020 — «No asistió» y la agenda del médico por días](adr/0020-no-asistio-y-la-agenda-del-medico.md)
 
 ### Problemas resueltos
 

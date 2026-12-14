@@ -61,6 +61,16 @@ public class ConsultaController {
         return ResponseEntity.ok(reserva.atender(id, usuarioLogueado));
     }
 
+    // El médico marca que el paciente no vino, desde 30 minutos después de la hora: PROGRAMADA -> NO_ASISTIO
+    // (docs/adr/0020). Es un POST, como atender: la consulta no se borra, cambia de estado.
+    @PostMapping("/{id}/no-asistio")
+    @PreAuthorize("hasRole('MEDICO')")
+    public ResponseEntity<DatosDetalleConsulta> marcarNoAsistio(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Usuario usuarioLogueado) {
+        return ResponseEntity.ok(reserva.marcarNoAsistio(id, usuarioLogueado));
+    }
+
     // Cancela, y la consulta queda CANCELADA con su motivo: no se borra. Por eso es un POST, como atender, y no un
     // DELETE, que además tendría que llevar el motivo en el cuerpo, algo que algunos proxies descartan (CAL-02).
     // El motivo lo eligen recepción y el administrador; al paciente y al médico se lo pone ReservaDeConsultas.

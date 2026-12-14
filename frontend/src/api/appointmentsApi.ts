@@ -24,9 +24,15 @@ export const appointmentsApi = {
         return data;
     },
 
-    // No dependemos del cuerpo de respuesta: tras atender, la página re-consulta.
+    // No se usa el cuerpo de la respuesta: tras atender, la página quita la consulta de la agenda.
     atender: async (id: number): Promise<void> => {
         await axiosClient.post(`/consultas/${id}/atender`, {});
+    },
+
+    // «No asistió»: un POST, como atender. El backend revisa que hayan pasado 30 minutos desde la hora de la
+    // consulta (docs/adr/0020).
+    marcarNoAsistio: async (id: number): Promise<void> => {
+        await axiosClient.post(`/consultas/${id}/no-asistio`, {});
     },
 
     // --- Recepción ---

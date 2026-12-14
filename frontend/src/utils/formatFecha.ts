@@ -12,3 +12,6 @@ export const formatFecha = (iso: string) => {
     }).format(dt);
     return { fecha, hora };
 };
+
+// La hora con su artículo: «las 10:30 a. m.», pero «la 1:30 p. m.».
+export const conArticulo = (hora: string) => `${hora.startsWith('1:') ? 'la' : 'las'} ${hora}`;
