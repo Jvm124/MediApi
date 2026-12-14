@@ -2,6 +2,10 @@ package com.voll.api.domain.medico;
 
 import com.voll.api.domain.ValidacionException;
 import com.voll.api.domain.consulta.CancelacionPorBaja;
+import com.voll.api.domain.consulta.ConsultaRepository;
+import com.voll.api.domain.consulta.EstadoConsulta;
+import com.voll.api.domain.direccion.DatosDireccion;
+import com.voll.api.domain.direccion.Direccion;
 import com.voll.api.domain.usuario.EstadoUsuario;
 import com.voll.api.domain.usuario.Rol;
 import com.voll.api.domain.usuario.Usuario;
@@ -23,13 +27,16 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Prueba la baja de un médico desde «Médicos activos» (MedicoService.eliminar), sin Spring ni base de datos: los
- * repositorios son simulados con Mockito. Desde BUG-05, la baja apaga la ficha y también da de baja la cuenta.
+ * Prueba la baja de un médico desde «Médicos activos» (MedicoService.eliminar) y su edición (MedicoService.actualizar,
+ * docs/adr/0022), sin Spring ni base de datos: los repositorios son simulados con Mockito. Desde BUG-05, la baja
+ * apaga la ficha y también da de baja la cuenta.
  */
 @ExtendWith(MockitoExtension.class)
 class MedicoServiceTest {
 
     private static final Long ID_MEDICO = 1L;
+    private static final DatosDireccion DIRECCION_NUEVA =
+            new DatosDireccion("Jr. Huallaga", "320", "Dpto. 402", "Cercado de Lima", "Lima", "15001", "Lima");
 
     @Mock
     private MedicoRepository medicoRepository;
@@ -39,6 +46,8 @@ class MedicoServiceTest {
     private PasswordEncoder passwordEncoder; // MedicoService lo pide en su constructor; estas pruebas no lo usan
     @Mock
     private CancelacionPorBaja cancelacionPorBaja;
+    @Mock
+    private ConsultaRepository consultaRepository;
 
     @InjectMocks
     private MedicoService medicoService;
@@ -96,6 +105,76 @@ class MedicoServiceTest {
                 .isInstanceOf(ValidacionException.class)
                 .hasMessage("El médico está suspendido o dado de baja");
         verifyNoInteractions(usuarioRepository, cancelacionPorBaja);
+    }
+
+    // Editar un médico (docs/adr/0022).
+
+    @Test
+    @DisplayName("El administrador corrige el nombre, el teléfono y la dirección de un médico")
+    void elAdministradorCorrigeLosDatos() {
+        var medico = medicoConDireccion();
+        when(medicoRepository.findById(ID_MEDICO)).thenReturn(Optional.of(medico));
+
+        var datos = new DatosActualizarMedico("  Ana Torres Ríos ", "912345678", Especialidad.CARDIOLOGIA,
+                DIRECCION_NUEVA);
+
+        var detalle = medicoService.actualizar(ID_MEDICO, datos);
+
+        assertThat(medico.getNombre()).isEqualTo("Ana Torres Ríos");
+        assertThat(medico.getTelefono()).isEqualTo("912345678");
+        assertThat(medico.getDireccion().getCalle()).isEqualTo("Jr. Huallaga");
+        assertThat(medico.getDireccion().getCodigo_postal()).isEqualTo("15001");
+        assertThat(detalle.nombre()).isEqualTo("Ana Torres Ríos");
+        // Con la misma especialidad, no hace falta mirar sus consultas.
+        verifyNoInteractions(consultaRepository);
+    }
+
+    @Test
+    @DisplayName("Sin consultas programadas, la especialidad se puede corregir")
+    void cambiaLaEspecialidadSinConsultasProgramadas() {
+        var medico = medicoConDireccion();
+        when(medicoRepository.findById(ID_MEDICO)).thenReturn(Optional.of(medico));
+        when(consultaRepository.existsByMedicoIdAndEstado(ID_MEDICO, EstadoConsulta.PROGRAMADA)).thenReturn(false);
+
+        medicoService.actualizar(ID_MEDICO, datosCon(Especialidad.DERMATOLOGIA));
+
+        assertThat(medico.getEspecialidad()).isEqualTo(Especialidad.DERMATOLOGIA);
+    }
+
+    @Test
+    @DisplayName("Con consultas programadas, la especialidad no cambia, y no se guarda nada")
+    void noCambiaLaEspecialidadConConsultasProgramadas() {
+        var medico = medicoConDireccion();
+        when(medicoRepository.findById(ID_MEDICO)).thenReturn(Optional.of(medico));
+        when(consultaRepository.existsByMedicoIdAndEstado(ID_MEDICO, EstadoConsulta.PROGRAMADA)).thenReturn(true);
+
+        assertThatThrownBy(() -> medicoService.actualizar(ID_MEDICO, datosCon(Especialidad.DERMATOLOGIA)))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("No se puede cambiar la especialidad mientras el médico tenga consultas programadas");
+        // Tampoco cambia lo demás: el nombre sigue como estaba.
+        assertThat(medico.getEspecialidad()).isEqualTo(Especialidad.CARDIOLOGIA);
+        assertThat(medico.getNombre()).isEqualTo("Dra. Ana Torres");
+    }
+
+    @Test
+    @DisplayName("Un médico suspendido o dado de baja no se edita")
+    void noSeEditaAUnMedicoInactivo() {
+        when(medicoRepository.findById(ID_MEDICO)).thenReturn(Optional.of(medico(false)));
+
+        assertThatThrownBy(() -> medicoService.actualizar(ID_MEDICO, datosCon(Especialidad.DERMATOLOGIA)))
+                .isInstanceOf(ValidacionException.class)
+                .hasMessage("El médico está suspendido o dado de baja");
+        verifyNoInteractions(consultaRepository);
+    }
+
+    private static DatosActualizarMedico datosCon(Especialidad especialidad) {
+        return new DatosActualizarMedico("Ana Torres Ríos", "912345678", especialidad, DIRECCION_NUEVA);
+    }
+
+    private static Medico medicoConDireccion() {
+        var direccion = new Direccion("Av. Arequipa", "100", null, "Miraflores", "Lima", "15074", "Lima");
+        return new Medico(ID_MEDICO, true, "Dra. Ana Torres", "ana.torres@ejemplo.com", "987654321", "40123456",
+                Especialidad.CARDIOLOGIA, direccion);
     }
 
     private static Medico medico(boolean activo) {

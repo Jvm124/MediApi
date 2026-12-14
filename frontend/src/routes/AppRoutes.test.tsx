@@ -11,6 +11,7 @@ vi.mock('@/pages/MedicoDashboardPage', () => ({ default: () => 'Panel del médic
 vi.mock('@/pages/DashboardPage', () => ({ default: () => 'Panel del paciente' }));
 vi.mock('@/pages/PacientePerfilPage', () => ({ default: () => 'Perfil del paciente' }));
 vi.mock('@/pages/AdminCancelacionesPage', () => ({ default: () => 'Pedidos de cancelación' }));
+vi.mock('@/pages/AdminMedicoEditarPage', () => ({ default: () => 'Editar médico' }));
 
 const MEDICO = cuenta('MEDICO', 'Martín Aguirre');
 
@@ -74,6 +75,19 @@ describe('AppRoutes', () => {
         render(app('/admin/cancelaciones'));
         expect(await screen.findByRole('heading', { name: '403' })).toBeInTheDocument();
         expect(screen.queryByText('Pedidos de cancelación')).not.toBeInTheDocument();
+    });
+
+    // Editar un médico (docs/adr/0022) es del administrador.
+    it('el administrador edita a un médico en /admin/medicos/{id}, y un médico no', async () => {
+        vi.mocked(useAuth).mockReturnValue(sesion(cuenta('ADMINISTRADOR')));
+        const { unmount } = render(app('/admin/medicos/5'));
+        expect(await screen.findByText('Editar médico')).toBeInTheDocument();
+        unmount();
+
+        vi.mocked(useAuth).mockReturnValue(sesion(MEDICO));
+        render(app('/admin/medicos/5'));
+        expect(await screen.findByRole('heading', { name: '403' })).toBeInTheDocument();
+        expect(screen.queryByText('Editar médico')).not.toBeInTheDocument();
     });
 
     it('activar la cuenta sigue abierto con sesión: al terminar, inicia sesión y muestra el correo', () => {

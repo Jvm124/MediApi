@@ -2,6 +2,8 @@ package com.voll.api.domain.medico;
 
 import com.voll.api.domain.ValidacionException;
 import com.voll.api.domain.consulta.CancelacionPorBaja;
+import com.voll.api.domain.consulta.ConsultaRepository;
+import com.voll.api.domain.consulta.EstadoConsulta;
 import com.voll.api.domain.usuario.EstadoUsuario;
 import com.voll.api.domain.usuario.Rol;
 import com.voll.api.domain.usuario.Usuario;
@@ -23,6 +25,7 @@ public class MedicoService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final CancelacionPorBaja cancelacionPorBaja;
+    private final ConsultaRepository consultaRepository;
 
     @Transactional
     public DatosDetalleMedico registrar(DatosRegistroMedico datos) {
@@ -68,10 +71,17 @@ public class MedicoService {
         return medico;
     }
 
+    // El administrador corrige los datos de un médico activo (docs/adr/0022). Si el médico tiene consultas
+    // programadas, su especialidad no cambia: sus pacientes las reservaron con esa especialidad.
     @Transactional
     public DatosDetalleMedico actualizar(Long id, DatosActualizarMedico datos) {
         var medico = buscarActivo(id);
-        medico.actualizarInformacionesMedico(datos);
+        if (datos.especialidad() != medico.getEspecialidad()
+                && consultaRepository.existsByMedicoIdAndEstado(id, EstadoConsulta.PROGRAMADA)) {
+            throw new ValidacionException("No se puede cambiar la especialidad mientras el médico tenga consultas "
+                    + "programadas");
+        }
+        medico.actualizar(datos);
         return new DatosDetalleMedico(medico);
     }
 

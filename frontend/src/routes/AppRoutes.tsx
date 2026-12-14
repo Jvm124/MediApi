@@ -14,6 +14,7 @@ import ProtectedRoute from './ProtectedRoute';
 import SoloSinSesion from './SoloSinSesion';
 import ReservarCitaPage from '@/pages/ReservarCitaPage';
 import AdminMedicosPage from '@/pages/AdminMedicosPage';
+import AdminMedicoEditarPage from '@/pages/AdminMedicoEditarPage';
 import AdminCancelacionesPage from '@/pages/AdminCancelacionesPage';
 import MedicoPerfilPage from "@/pages/MedicoPerfilPage.tsx";
 import RecepcionPage from '@/pages/RecepcionPage';
@@ -54,6 +55,7 @@ const AppRoutes = () => {
             <Route element={<ProtectedRoute allowedRoles={['ADMINISTRADOR']} />}>
                 <Route path="/admin" element={<AdminDashboardPage />} />
                 <Route path="/admin/medicos" element={<AdminMedicosPage />} />
+                <Route path="/admin/medicos/:idMedico" element={<AdminMedicoEditarPage />} />
                 <Route path="/admin/cancelaciones" element={<AdminCancelacionesPage />} />
             </Route>
 
