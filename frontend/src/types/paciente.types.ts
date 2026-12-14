@@ -4,6 +4,8 @@ import type { DatosDireccion } from '@/types/auth.types';
 export interface PacienteLista {
     id: number;
     nombre: string;
+    // El DNI: lo que el paciente da en el mostrador (docs/adr/0018).
+    documento: string;
     email: string;
     telefono: string;
     // Si ya puede entrar a la web. Si no, recepción le puede dar el código para activar su cuenta (BUG-11).
