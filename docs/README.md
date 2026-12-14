@@ -43,6 +43,7 @@ Aquí queda registrado qué decidimos, qué falló y cómo se arregló, y qué i
 - [0021 — El médico pide la cancelación, y la aprueba un administrador](adr/0021-el-medico-pide-la-cancelacion.md)
 - [0022 — El administrador corrige los datos de un médico](adr/0022-el-administrador-edita-un-medico.md)
 - [0023 — Las páginas del API, con el formato estable de Spring Data](adr/0023-las-paginas-con-el-formato-de-spring-data.md)
+- [0024 — La portada no aparenta una clínica real](adr/0024-la-portada-no-aparenta-una-clinica-real.md)
 
 ### Problemas resueltos
 
