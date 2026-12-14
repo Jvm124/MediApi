@@ -45,10 +45,7 @@ const respondido = (id: number, cambios: Partial<SolicitudDeCancelacion>) =>
 
 const pagina = (content: SolicitudDeCancelacion[], number = 0, totalPages = 1): Page<SolicitudDeCancelacion> => ({
     content,
-    totalElements: content.length,
-    totalPages,
-    number,
-    size: 10,
+    page: { size: 10, number, totalElements: content.length, totalPages },
 });
 
 // Por omisión, el jueves 10 de diciembre de 2026 a las 11:00, con la hora de Lima (vite.config.ts).
@@ -255,6 +252,8 @@ describe('AdminCancelacionesPage', () => {
         expect(
             within(respondidos).getByText(/^Respondido por admin@ejemplo\.com el 10 de diciembre de 2026, a las 9:30/)
         ).toBeInTheDocument();
+        // Los números salen de page, como los manda el backend (docs/adr/0023).
+        expect(screen.getByText('Página 1 de 2')).toBeInTheDocument();
 
         vi.mocked(cancelacionesApi.respondidas).mockResolvedValue(
             pagina([respondido(8, { estado: 'APROBADA', estadoConsulta: 'CANCELADA' })], 1, 2)
@@ -263,5 +262,6 @@ describe('AdminCancelacionesPage', () => {
 
         expect(cancelacionesApi.respondidas).toHaveBeenLastCalledWith(1);
         expect(await within(respondidos).findByText('Aprobado')).toBeInTheDocument();
+        expect(screen.getByText('Página 2 de 2')).toBeInTheDocument();
     });
 });

@@ -17,11 +17,14 @@ export interface NuevoUsuarioRequest {
     rol: Rol;
 }
 
-// Spring Data Page (solo los campos que usamos)
+// Una página de una lista, como la manda el backend: el PagedModel de Spring Data (docs/adr/0023). La lista va en
+// content, y el tamaño, el número y los totales, aparte, en page.
 export interface Page<T> {
     content: T[];
-    totalElements: number;
-    totalPages: number;
-    number: number; // página actual (base 0)
-    size: number;
+    page: {
+        size: number;
+        number: number; // la página que se ve, empezando en 0
+        totalElements: number;
+        totalPages: number;
+    };
 }

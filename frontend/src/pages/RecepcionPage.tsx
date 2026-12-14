@@ -172,7 +172,7 @@ const RecepcionPage = () => {
     // de alta, su aviso se queda con la ficha nueva: así su código web muestra el correo corregido.
     const alCorregirCorreo = (corregido: PacienteDetalle) => {
         setRegistrado((actual) => (actual?.id === corregido.id ? corregido : actual));
-        irAPagina(pacientes?.number ?? 0);
+        irAPagina(pacientes?.page.number ?? 0);
     };
 
     const onSubmit = async (data: AltaMostradorFormData) => {
@@ -182,7 +182,7 @@ const RecepcionPage = () => {
             setRegistrado(await pacientesApi.registrarEnMostrador(data));
             reset(FORMULARIO_VACIO);
             // Se vuelve a pedir la página que se estaba viendo; el nuevo puede estar en otra, porque van por nombre.
-            irAPagina(pacientes?.number ?? 0);
+            irAPagina(pacientes?.page.number ?? 0);
         } catch (err) {
             setFormError(getErrorMessage(err, 'No se pudo registrar al paciente'));
         }
@@ -196,7 +196,7 @@ const RecepcionPage = () => {
                         <h2 className="text-lg font-semibold">Pacientes</h2>
                         {pacientes && (
                             <span className="text-sm text-gray-500">
-                                {contarPacientes(pacientes.totalElements, buscado)}
+                                {contarPacientes(pacientes.page.totalElements, buscado)}
                             </span>
                         )}
                     </div>
@@ -292,8 +292,8 @@ const RecepcionPage = () => {
                             </div>
 
                             <Paginacion
-                                pagina={pacientes.number}
-                                totalPaginas={pacientes.totalPages}
+                                pagina={pacientes.page.number}
+                                totalPaginas={pacientes.page.totalPages}
                                 onCambiar={irAPagina}
                                 deshabilitada={cargando}
                             />

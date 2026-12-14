@@ -39,11 +39,12 @@ const FORMULARIO_VACIO: RegistrarMedicoFormInput = {
 // Pide una página de médicos activos. Si llega vacía y no es la primera, pide la última que queda: pasa al dar de
 // baja al único médico de la última página, porque la lista solo muestra a los activos.
 const pedirPagina = async (pagina: number): Promise<Page<MedicoLista>> => {
-    const page = await medicosApi.listar(pagina);
-    if (page.content.length === 0 && page.number > 0 && page.totalPages > 0) {
-        return medicosApi.listar(page.totalPages - 1);
+    const respuesta = await medicosApi.listar(pagina);
+    const { number, totalPages } = respuesta.page;
+    if (respuesta.content.length === 0 && number > 0 && totalPages > 0) {
+        return medicosApi.listar(totalPages - 1);
     }
-    return page;
+    return respuesta;
 };
 
 // Lo que se hace con cada médico de la lista, en la tabla y en las tarjetas: corregir sus datos (docs/adr/0022) o
@@ -111,7 +112,7 @@ const AdminMedicosPage = () => {
     };
 
     // Después de un cambio se vuelve a pedir la página que se estaba viendo, no la primera.
-    const recargar = () => irAPagina(medicos?.number ?? 0);
+    const recargar = () => irAPagina(medicos?.page.number ?? 0);
 
     const onSubmit = async (data: RegistrarMedicoFormData) => {
         setFormError('');
@@ -212,7 +213,7 @@ const AdminMedicosPage = () => {
                     <div className="flex items-baseline justify-between gap-4 mb-4">
                         <h2 className="text-lg font-semibold">Médicos activos</h2>
                         {medicos && (
-                            <span className="text-sm text-gray-500">{medicos.totalElements} en total</span>
+                            <span className="text-sm text-gray-500">{medicos.page.totalElements} en total</span>
                         )}
                     </div>
 
@@ -273,8 +274,8 @@ const AdminMedicosPage = () => {
                             </div>
 
                             <Paginacion
-                                pagina={medicos.number}
-                                totalPaginas={medicos.totalPages}
+                                pagina={medicos.page.number}
+                                totalPaginas={medicos.page.totalPages}
                                 onCambiar={irAPagina}
                                 deshabilitada={cargando}
                             />

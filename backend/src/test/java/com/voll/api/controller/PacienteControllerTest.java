@@ -255,6 +255,27 @@ class PacienteControllerTest {
         verify(pacienteService).listar("pere", PageRequest.of(0, 10, Sort.by("nombre", "id")));
     }
 
+    // Las páginas salen con el formato estable de Spring Data (PagedModel, docs/adr/0023): la lista va en content, y
+    // el tamaño, el número y los totales, aparte, en page. El frontend lee page.totalElements y page.totalPages.
+    @Test
+    @DisplayName("La lista sale como PagedModel: content y, aparte, page con el tamaño, el número y los totales")
+    void laListaSaleComoPagedModel() throws Exception {
+        var luis = new DatosListaPaciente(5L, "Luis Pérez", DNI, CORREO_PACIENTE, "987654321", false);
+        when(pacienteService.listar(any(), any())).thenReturn(new PageImpl<>(List.of(luis), PageRequest.of(1, 10), 11));
+
+        mvc.perform(get("/pacientes")
+                        .param("page", "1")
+                        .header("Authorization", tokenDe(Rol.RECEPCIONISTA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].nombre").value("Luis Pérez"))
+                .andExpect(jsonPath("$.page.size").value(10))
+                .andExpect(jsonPath("$.page.number").value(1))
+                .andExpect(jsonPath("$.page.totalElements").value(11))
+                .andExpect(jsonPath("$.page.totalPages").value(2))
+                .andExpect(jsonPath("$.totalElements").doesNotExist())
+                .andExpect(jsonPath("$.pageable").doesNotExist());
+    }
+
     @ParameterizedTest(name = "{0}")
     @EnumSource(value = Rol.class, names = {"PACIENTE", "MEDICO"})
     @DisplayName("Un paciente o un médico no ven la lista de pacientes ni buscan en ella: responde 403")

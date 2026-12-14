@@ -180,8 +180,8 @@ const AdminCancelacionesPage = () => {
                                 ))}
                             </ul>
                             <Paginacion
-                                pagina={respondidos.number}
-                                totalPaginas={respondidos.totalPages}
+                                pagina={respondidos.page.number}
+                                totalPaginas={respondidos.page.totalPages}
                                 onCambiar={irAPagina}
                                 deshabilitada={cargandoRespondidos}
                             />
