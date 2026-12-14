@@ -93,7 +93,7 @@ const AdminDashboardPage = () => {
     };
 
     // Después de un cambio se vuelve a pedir la página que se estaba viendo, no la primera.
-    const recargar = () => irAPagina(usuarios?.number ?? 0);
+    const recargar = () => irAPagina(usuarios?.page.number ?? 0);
 
     const onSubmit = async (data: RegistrarUsuarioFormData) => {
         setFormError('');
@@ -214,7 +214,7 @@ const AdminDashboardPage = () => {
                     <div className="flex items-baseline justify-between gap-4 mb-4">
                         <h2 className="text-lg font-semibold">Usuarios</h2>
                         {usuarios && (
-                            <span className="text-sm text-gray-500">{usuarios.totalElements} en total</span>
+                            <span className="text-sm text-gray-500">{usuarios.page.totalElements} en total</span>
                         )}
                     </div>
 
@@ -275,8 +275,8 @@ const AdminDashboardPage = () => {
                             </div>
 
                             <Paginacion
-                                pagina={usuarios.number}
-                                totalPaginas={usuarios.totalPages}
+                                pagina={usuarios.page.number}
+                                totalPaginas={usuarios.page.totalPages}
                                 onCambiar={irAPagina}
                                 deshabilitada={cargando}
                             />

@@ -44,7 +44,7 @@ Copia `backend/.env.example` como `backend/.env` y completa los valores, sin com
 | `DB_USERNAME` | Usuario de MySQL del backend: `vollmed_app` |
 | `DB_PASSWORD` | Contraseña de ese usuario |
 | `DB_URL` | Opcional: la URL de la base, si no es `jdbc:mysql://localhost/vollmed_api` |
-| `JWT_SECRET` | Secreto para firmar los tokens JWT: una cadena larga y aleatoria |
+| `JWT_SECRET` | Secreto para firmar los tokens JWT: una cadena aleatoria de al menos 32 bytes (por ejemplo, `openssl rand -base64 48`); con menos, el backend no arranca |
 | `ADMIN_EMAIL` | Correo del administrador inicial |
 | `ADMIN_PASSWORD` | Contraseña del administrador inicial, de al menos 8 caracteres |
 

@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * MockMvc no hace el reenvío solo: la prueba lo simula con los datos que pone el servidor.
  */
 @WebMvcTest(controllers = RutaDeErrorTest.ControladorDePrueba.class,
-        properties = "api.security.token.secret=secreto-solo-para-pruebas")
+        properties = "api.security.token.secret=secreto-solo-para-pruebas-de-32-bytes-o-mas")
 @Import({SecurityConfigurations.class, CorsConfig.class, TokenService.class, AtributosDeError.class,
         RutaDeErrorTest.ControladorDePrueba.class})
 class RutaDeErrorTest {

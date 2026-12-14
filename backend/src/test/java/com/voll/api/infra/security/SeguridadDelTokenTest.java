@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         SeguridadDelTokenTest.ControladorDePrueba.class})
 class SeguridadDelTokenTest {
 
-    static final String SECRETO = "secreto-solo-para-pruebas";
+    static final String SECRETO = "secreto-solo-para-pruebas-de-32-bytes-o-mas";
     private static final String CORREO = "usuario@ejemplo.com";
     private static final String RUTA = "/ruta-protegida";
 

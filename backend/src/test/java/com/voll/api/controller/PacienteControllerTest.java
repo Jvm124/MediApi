@@ -77,7 +77,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * solo del paciente: ahí ve su ficha y corrige su teléfono y su dirección (docs/adr/0017).
  */
 @WebMvcTest(controllers = PacienteController.class,
-        properties = "api.security.token.secret=secreto-solo-para-pruebas")
+        properties = "api.security.token.secret=secreto-solo-para-pruebas-de-32-bytes-o-mas")
 @Import({SecurityConfigurations.class, CorsConfig.class, TokenService.class, LimiteDeIntentosDeLogin.class})
 class PacienteControllerTest {
 
@@ -253,6 +253,27 @@ class PacienteControllerTest {
                 .andExpect(jsonPath("$.content[0].documento").value(DNI));
 
         verify(pacienteService).listar("pere", PageRequest.of(0, 10, Sort.by("nombre", "id")));
+    }
+
+    // Las páginas salen con el formato estable de Spring Data (PagedModel, docs/adr/0023): la lista va en content, y
+    // el tamaño, el número y los totales, aparte, en page. El frontend lee page.totalElements y page.totalPages.
+    @Test
+    @DisplayName("La lista sale como PagedModel: content y, aparte, page con el tamaño, el número y los totales")
+    void laListaSaleComoPagedModel() throws Exception {
+        var luis = new DatosListaPaciente(5L, "Luis Pérez", DNI, CORREO_PACIENTE, "987654321", false);
+        when(pacienteService.listar(any(), any())).thenReturn(new PageImpl<>(List.of(luis), PageRequest.of(1, 10), 11));
+
+        mvc.perform(get("/pacientes")
+                        .param("page", "1")
+                        .header("Authorization", tokenDe(Rol.RECEPCIONISTA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].nombre").value("Luis Pérez"))
+                .andExpect(jsonPath("$.page.size").value(10))
+                .andExpect(jsonPath("$.page.number").value(1))
+                .andExpect(jsonPath("$.page.totalElements").value(11))
+                .andExpect(jsonPath("$.page.totalPages").value(2))
+                .andExpect(jsonPath("$.totalElements").doesNotExist())
+                .andExpect(jsonPath("$.pageable").doesNotExist());
     }
 
     @ParameterizedTest(name = "{0}")

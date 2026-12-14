@@ -46,13 +46,10 @@ const DE_LA_CALLE = {
     estado: 'Lima',
 };
 
-// Una página de la lista, como la responde GET /pacientes. Si hay más, totalPages lo dice.
+// Una página de la lista, como la responde GET /pacientes (docs/adr/0023). Si hay más, page.totalPages lo dice.
 const pagina = (pacientes: PacienteLista[], totalPages = 1): Page<PacienteLista> => ({
     content: pacientes,
-    number: 0,
-    size: 10,
-    totalElements: pacientes.length,
-    totalPages,
+    page: { size: 10, number: 0, totalElements: pacientes.length, totalPages },
 });
 
 // Una respuesta que llega cuando la prueba quiere: para ver qué pasa si una búsqueda vieja responde tarde.
@@ -178,7 +175,9 @@ describe('RecepcionPage', () => {
 
         await usuario.type(cajaDeBusqueda(), 'pere');
         await waitFor(() => expect(pacientesApi.listar).toHaveBeenLastCalledWith(0, 'pere'));
-        await usuario.click(await screen.findByRole('button', { name: 'Siguiente' }));
+        // Los números salen de page, como los manda el backend (docs/adr/0023).
+        expect(await screen.findByText('Página 1 de 2')).toBeInTheDocument();
+        await usuario.click(screen.getByRole('button', { name: 'Siguiente' }));
 
         await waitFor(() => expect(pacientesApi.listar).toHaveBeenLastCalledWith(1, 'pere'));
     });
