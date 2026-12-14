@@ -27,6 +27,7 @@ import org.testcontainers.DockerClientFactory;
 import org.testcontainers.mysql.MySQLContainer;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static com.voll.api.infra.reloj.ConfiguracionDelReloj.ZONA_DE_LA_CLINICA;
@@ -232,12 +233,13 @@ class ActivarCuentaConMySQLTest {
     }
 
     private static DatosRegistroPacientePorStaff altaPorMostrador() {
-        return new DatosRegistroPacientePorStaff("Luis Pérez", "987654321", DNI, CORREO, direccion());
+        return new DatosRegistroPacientePorStaff("Luis Pérez", "987654321", DNI, LocalDate.of(1990, 3, 12), CORREO,
+                direccion());
     }
 
     private static DatosRegistroPaciente registroWeb() {
-        return new DatosRegistroPaciente("Carmen Díaz", "carmen@ejemplo.com", "987654322", "20000002", direccion(),
-                CONTRASENIA);
+        return new DatosRegistroPaciente("Carmen Díaz", "carmen@ejemplo.com", "987654322", "20000002",
+                LocalDate.of(1985, 7, 28), direccion(), CONTRASENIA);
     }
 
     private static DatosDireccion direccion() {

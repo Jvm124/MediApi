@@ -1,5 +1,6 @@
 package com.voll.api.domain.paciente;
 
+import com.voll.api.domain.ValidacionException;
 import com.voll.api.domain.direccion.Direccion;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -7,7 +8,9 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 
 @Table(name = "pacientes")
 @Entity(name = "Paciente")
@@ -35,6 +38,11 @@ public class Paciente {
     @Column(name = "codigo_activacion_vence")
     private LocalDateTime codigoActivacionVence;
 
+    // La fecha de nacimiento (V11, docs/adr/0019). Se guarda la fecha y no la edad: la edad se calcula con edadEn(),
+    // así que sube sola en cada cumpleaños. Vale null si el paciente se registró antes de que se pidiera.
+    @Column(name = "fecha_nacimiento")
+    private LocalDate fechaNacimiento;
+
     // Auto-registro web (paciente crea su propia cuenta).
     public Paciente(DatosRegistroPaciente datos) {
         this.nombre = datos.nombre();
@@ -42,6 +50,7 @@ public class Paciente {
         this.email = datos.email();
         this.telefono = datos.telefono();
         this.documento = datos.documento();
+        this.fechaNacimiento = datos.fechaNacimiento();
         this.direccion = new Direccion(datos.direccion());
     }
 
@@ -52,7 +61,24 @@ public class Paciente {
         this.email = datos.email();
         this.telefono = datos.telefono();
         this.documento = datos.documento();
+        this.fechaNacimiento = datos.fechaNacimiento();
         this.direccion = new Direccion(datos.direccion());
+    }
+
+    // Los años cumplidos a esa fecha, o null si no se sabe la fecha de nacimiento. Period cuenta años completos: el
+    // día antes del cumpleaños todavía tiene los del año anterior.
+    public Integer edadEn(LocalDate hoy) {
+        return fechaNacimiento == null ? null : Period.between(fechaNacimiento, hoy).getYears();
+    }
+
+    // Un paciente registrado antes de V11 completa su fecha de nacimiento una vez, desde «Mi perfil». Después no la
+    // cambia, como su nombre y su DNI (docs/adr/0017): los tres están en su DNI. Mandar la misma fecha otra vez no es
+    // un error.
+    public void completarFechaDeNacimiento(LocalDate fecha) {
+        if (fechaNacimiento != null && !fechaNacimiento.equals(fecha)) {
+            throw new ValidacionException("Tu fecha de nacimiento ya está registrada");
+        }
+        this.fechaNacimiento = fecha;
     }
 
     // El paciente corrige su teléfono y su dirección desde «Mi perfil» (docs/adr/0017).

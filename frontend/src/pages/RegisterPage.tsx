@@ -9,6 +9,8 @@ import CamposDireccion from '@/components/ui/CamposDireccion';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
 import { registerSchema, type RegisterFormData } from '@/schemas/registerSchema';
+import { PRIMER_DIA_DE_NACIMIENTO } from '@/schemas/datosPersonalesSchema';
+import { hoy } from '@/utils/dias';
 import { getErrorMessage } from '@/utils/getErrorMessage';
 
 const RegisterPage = () => {
@@ -54,6 +56,18 @@ const RegisterPage = () => {
                     <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-4" noValidate>
                         <Input placeholder="Nombre completo" {...register('nombreCompleto')} error={errors.nombreCompleto?.message} />
                         <Input placeholder="DNI" maxLength={8} {...register('dni')} error={errors.dni?.message} />
+                        {/* El calendario no muestra un placeholder, así que este campo lleva su nombre arriba. Va en
+                            su propia fila, con el ancho de una columna. */}
+                        <div className="md:col-span-2 md:w-1/2 md:pr-2">
+                            <Input
+                                type="date"
+                                label="Fecha de nacimiento"
+                                min={PRIMER_DIA_DE_NACIMIENTO}
+                                max={hoy()}
+                                {...register('fechaNacimiento')}
+                                error={errors.fechaNacimiento?.message}
+                            />
+                        </div>
                         <Input placeholder="Teléfono" maxLength={9} {...register('telefono')} error={errors.telefono?.message} />
                         <Input type="email" placeholder="Correo electrónico" {...register('email')} error={errors.email?.message} />
                         <PasswordInput

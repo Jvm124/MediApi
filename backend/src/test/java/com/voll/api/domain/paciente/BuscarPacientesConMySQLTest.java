@@ -112,6 +112,7 @@ class BuscarPacientesConMySQLTest {
 
     private void guardar(String nombre, String dni, String correo, boolean activo) {
         var direccion = new Direccion("Av. Arequipa", "1200", null, "Miraflores", "Lima", "15074", "Lima");
-        pacienteRepository.save(new Paciente(null, nombre, activo, correo, "987654321", dni, direccion, null, null));
+        pacienteRepository.save(
+                new Paciente(null, nombre, activo, correo, "987654321", dni, direccion, null, null, null));
     }
 }

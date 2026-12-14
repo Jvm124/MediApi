@@ -173,7 +173,7 @@ class UsuarioTest {
     }
 
     private static Paciente paciente(boolean activo) {
-        return new Paciente(2L, "Luis Pérez", activo, null, null, null, null, null, null);
+        return new Paciente(2L, "Luis Pérez", activo, null, null, null, null, null, null, null);
     }
 
     // Las cuentas se arman con el constructor de todos los campos (lo genera Lombok), para empezar en el estado

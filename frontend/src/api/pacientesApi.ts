@@ -38,6 +38,13 @@ export const pacientesApi = {
         return data;
     },
 
+    // La fecha de nacimiento de quien se registró antes de que se pidiera (docs/adr/0019), como AAAA-MM-DD. Se
+    // completa una sola vez: si ya tiene otra, el backend responde 400. Devuelve la ficha, ya con la fecha.
+    completarFechaDeNacimiento: async (fechaNacimiento: string): Promise<PacienteDetalle> => {
+        const { data } = await axiosClient.put<PacienteDetalle>('/pacientes/me/fecha-nacimiento', { fechaNacimiento });
+        return data;
+    },
+
     // Alta por mostrador: crea la ficha del paciente sin cuenta web y la devuelve.
     registrarEnMostrador: async (payload: NuevoPacienteMostradorRequest): Promise<PacienteDetalle> => {
         const { data } = await axiosClient.post<PacienteDetalle>('/pacientes/registro-staff', payload);

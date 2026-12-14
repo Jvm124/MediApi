@@ -32,6 +32,7 @@ import org.testcontainers.DockerClientFactory;
 import org.testcontainers.mysql.MySQLContainer;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static com.voll.api.infra.reloj.ConfiguracionDelReloj.ZONA_DE_LA_CLINICA;
@@ -244,8 +245,8 @@ class ReservaDeConsultasConMySQLTest {
 
     private Paciente registrarPaciente(int numero) {
         var paciente = new Paciente(new DatosRegistroPaciente("Paciente " + numero,
-                "paciente" + numero + "@ejemplo.com", "98765432" + numero, "2000000" + numero, direccion(),
-                "Clave-de-prueba-1"));
+                "paciente" + numero + "@ejemplo.com", "98765432" + numero, "2000000" + numero,
+                LocalDate.of(1990, 3, 12), direccion(), "Clave-de-prueba-1"));
         em.persist(paciente);
         return paciente;
     }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { comoDia, esDiaValido, hoy } from '@/utils/dias';
 
 // Las reglas de la reserva (ADR 0015). Las decide el backend, con los validadores de domain/consulta/validaciones;
 // el formulario las repite para avisar antes de enviar. Si cambia alguna, hay que cambiarla en los dos lados.
@@ -18,26 +19,14 @@ export const HORAS_DE_CONSULTA = Array.from(
     (_, i) => `${String(PRIMERA_HORA + i).padStart(2, '0')}:00`,
 );
 
-const dosCifras = (n: number) => String(n).padStart(2, '0');
-
-// Un día como lo usa <input type="date">: AAAA-MM-DD, con la fecha del navegador. No sirve toISOString(), que da la
-// fecha en UTC: en Lima, desde las 7 de la noche ya diría mañana.
-const comoDia = (fecha: Date) =>
-    `${fecha.getFullYear()}-${dosCifras(fecha.getMonth() + 1)}-${dosCifras(fecha.getDate())}`;
-
-// El primer día que se puede elegir, hoy, y el último, dentro de DIAS_DE_AGENDA días.
-export const primerDia = () => comoDia(new Date());
+// El primer día que se puede elegir, hoy, y el último, dentro de DIAS_DE_AGENDA días. Van como los usa
+// <input type="date">, AAAA-MM-DD, con la fecha del navegador (utils/dias).
+export const primerDia = hoy;
 export const ultimoDia = () => {
     const fecha = new Date();
     fecha.setDate(fecha.getDate() + DIAS_DE_AGENDA);
     return comoDia(fecha);
 };
-
-// Una fecha que existe, con año de 4 cifras. El calendario deja escribir años como 121231, y antes eso terminaba en
-// el mensaje de los 30 minutos. Con «T00:00», new Date() la lee en la hora local; si al volver a escribirla no sale
-// igual, esa fecha no existe.
-const esDiaValido = (dia: string) =>
-    /^\d{4}-\d{2}-\d{2}$/.test(dia) && comoDia(new Date(`${dia}T00:00`)) === dia;
 
 export const reservarSchema = z
     .object({

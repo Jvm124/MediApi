@@ -38,6 +38,7 @@ Aquí queda registrado qué decidimos, qué falló y cómo se arregló, y qué i
 - [0016 — El paciente cancela desde su panel, y el motivo depende de quién cancela](adr/0016-el-paciente-cancela-desde-su-panel.md)
 - [0017 — El paciente ve su ficha y corrige su teléfono y su dirección](adr/0017-el-paciente-ve-y-corrige-su-ficha.md)
 - [0018 — Recepción busca pacientes por nombre o DNI](adr/0018-recepcion-busca-pacientes-por-nombre-o-dni.md)
+- [0019 — La fecha de nacimiento del paciente](adr/0019-fecha-de-nacimiento-del-paciente.md)
 
 ### Problemas resueltos
 
