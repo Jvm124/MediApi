@@ -17,8 +17,9 @@ export interface LoginRequest {
 
 export interface DatosDireccion {
     calle: string;
-    numero?: string;
-    complemento?: string;
+    // Opcionales: el backend los manda en null si no se guardaron.
+    numero?: string | null;
+    complemento?: string | null;
     barrio: string;
     ciudad: string;
     codigo_postal: string;

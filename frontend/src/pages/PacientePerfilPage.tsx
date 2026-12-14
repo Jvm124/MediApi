@@ -6,32 +6,21 @@ import { NAV_PACIENTE } from '@/components/dashboard/navPaciente';
 import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import CamposDireccion from '@/components/ui/CamposDireccion';
+import Dato from '@/components/ui/Dato';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import { pacientesApi } from '@/api/pacientesApi';
 import { getErrorMessage } from '@/utils/getErrorMessage';
+import { direccionDelFormulario } from '@/schemas/direccionSchema';
 import { perfilPacienteSchema, type PerfilPacienteFormData } from '@/schemas/perfilPacienteSchema';
 import type { PacienteDetalle } from '@/types/paciente.types';
 
 // Lo que muestra el formulario al abrir: el teléfono y la dirección de la ficha. La tabla (V2) deja guardar el
-// teléfono, el número y el complemento en null, y el backend los manda así. El formulario necesita texto: con un
-// null, zod rechazaría un campo que se ve vacío.
+// teléfono en null, como el número y el complemento, y el formulario necesita texto (direccionDelFormulario).
 const valoresDelFormulario = (ficha: PacienteDetalle): PerfilPacienteFormData => ({
     telefono: ficha.telefono ?? '',
-    direccion: {
-        ...ficha.direccion,
-        numero: ficha.direccion.numero ?? '',
-        complemento: ficha.direccion.complemento ?? '',
-    },
+    direccion: direccionDelFormulario(ficha.direccion),
 });
-
-// Un dato de la ficha que el paciente ve, pero no cambia desde aquí.
-const Dato = ({ titulo, valor }: { titulo: string; valor: string }) => (
-    <div>
-        <dt className="text-xs font-semibold text-gray-500">{titulo}</dt>
-        <dd className="mt-1 text-sm text-gray-900 break-words">{valor}</dd>
-    </div>
-);
 
 // «Mi perfil» del paciente (docs/adr/0017): ve su nombre, su DNI y su correo, y corrige su teléfono y su dirección.
 // El nombre va con el DNI, y el correo es con el que entra: los tres solo se leen.
@@ -90,8 +79,9 @@ const PacientePerfilPage = () => {
                     <p className="text-sm text-gray-500 mb-4">Puedes cambiar tu teléfono y tu dirección.</p>
                     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 md:grid-cols-2" noValidate>
                         <div className="md:col-span-2">
+                            {/* Con los datos cargados, el nombre de cada campo va arriba (CamposDireccion). */}
                             <Input
-                                placeholder="Teléfono"
+                                label="Teléfono"
                                 maxLength={9}
                                 inputMode="numeric"
                                 {...register('telefono')}
@@ -101,7 +91,7 @@ const PacientePerfilPage = () => {
 
                         <div className="md:col-span-2 pt-2 text-sm font-semibold text-gray-500">Dirección</div>
                         <FormProvider {...formulario}>
-                            <CamposDireccion />
+                            <CamposDireccion conEtiquetas />
                         </FormProvider>
 
                         {formError && (

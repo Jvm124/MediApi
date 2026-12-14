@@ -128,9 +128,15 @@ const AdminMedicosPage = () => {
                 <Card className="p-6">
                     <h2 className="text-lg font-semibold mb-4">Registrar médico</h2>
                     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4 md:grid-cols-2" noValidate>
-                        <Input placeholder="Nombre" {...register('nombre')} error={errors.nombre?.message} />
+                        {/* Los mismos campos y avisos que el registro de pacientes (datosPersonalesSchema). */}
+                        <Input
+                            placeholder="Nombre completo"
+                            {...register('nombre')}
+                            error={errors.nombre?.message}
+                        />
                         <div>
                             <select
+                                aria-label="Especialidad"
                                 {...register('especialidad')}
                                 className={`input-field ${errors.especialidad ? 'border-red-500' : ''}`}
                             >
@@ -144,14 +150,31 @@ const AdminMedicosPage = () => {
                             {errors.especialidad && <p className="text-red-500 text-xs mt-1">{errors.especialidad.message}</p>}
                         </div>
 
-                        <Input type="email" placeholder="Correo" {...register('email')} error={errors.email?.message} />
+                        <Input
+                            type="email"
+                            placeholder="Correo electrónico"
+                            {...register('email')}
+                            error={errors.email?.message}
+                        />
                         <PasswordInput
                             placeholder="Contraseña"
                             {...register('contrasenia')}
                             error={errors.contrasenia?.message}
                         />
-                        <Input placeholder="Teléfono" {...register('telefono')} error={errors.telefono?.message} />
-                        <Input placeholder="Documento (DNI)" {...register('documento')} error={errors.documento?.message} />
+                        <Input
+                            placeholder="Teléfono"
+                            maxLength={9}
+                            inputMode="numeric"
+                            {...register('telefono')}
+                            error={errors.telefono?.message}
+                        />
+                        <Input
+                            placeholder="DNI"
+                            maxLength={8}
+                            inputMode="numeric"
+                            {...register('documento')}
+                            error={errors.documento?.message}
+                        />
 
                         <div className="md:col-span-2 pt-2 text-sm font-semibold text-gray-500">Dirección</div>
                         <FormProvider {...formulario}>

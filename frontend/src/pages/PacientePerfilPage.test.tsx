@@ -69,10 +69,13 @@ describe('PacientePerfilPage', () => {
         expect(screen.queryByDisplayValue('Luis Paredes')).not.toBeInTheDocument();
         expect(screen.queryByDisplayValue('41234567')).not.toBeInTheDocument();
         expect(screen.queryByDisplayValue('luis.paredes@ejemplo.com')).not.toBeInTheDocument();
-        // El teléfono y la dirección sí, ya con los datos de la ficha.
-        expect(screen.getByPlaceholderText('Teléfono')).toHaveValue('987654321');
-        expect(screen.getByPlaceholderText('Barrio / Distrito')).toHaveValue('Miraflores');
-        expect(screen.getByPlaceholderText('Código postal')).toHaveValue('15074');
+        // El teléfono y la dirección sí, ya con los datos de la ficha, y cada campo con su nombre arriba: con los
+        // datos cargados no se ve el placeholder, y hay dos «Lima», la ciudad y el departamento.
+        expect(screen.getByLabelText('Teléfono')).toHaveValue('987654321');
+        expect(screen.getByLabelText('Barrio / Distrito')).toHaveValue('Miraflores');
+        expect(screen.getByLabelText('Código postal')).toHaveValue('15074');
+        expect(screen.getByLabelText('Ciudad')).toHaveValue('Lima');
+        expect(screen.getByLabelText('Departamento')).toHaveValue('Lima');
         expect(screen.getByRole('link', { name: 'Mi perfil' })).toHaveAttribute('href', '/paciente/perfil');
     });
 
@@ -81,12 +84,15 @@ describe('PacientePerfilPage', () => {
         const usuario = userEvent.setup();
         dibujar();
 
-        const telefono = await screen.findByPlaceholderText('Teléfono');
+        const telefono = await screen.findByLabelText('Teléfono');
         await usuario.clear(telefono);
         await usuario.type(telefono, '87654321');
         await usuario.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         expect(await screen.findByText('Debe empezar con 9 y tener 9 dígitos')).toBeInTheDocument();
+        // El aviso va unido al campo: el lector de pantalla lo lee al entrar en él.
+        expect(telefono).toHaveAccessibleDescription('Debe empezar con 9 y tener 9 dígitos');
+        expect(telefono).toHaveAttribute('aria-invalid', 'true');
         expect(pacientesApi.actualizarPerfil).not.toHaveBeenCalled();
     });
 
@@ -96,7 +102,7 @@ describe('PacientePerfilPage', () => {
         const usuario = userEvent.setup();
         dibujar();
 
-        const telefono = await screen.findByPlaceholderText('Teléfono');
+        const telefono = await screen.findByLabelText('Teléfono');
         await usuario.clear(telefono);
         await usuario.type(telefono, '912345678');
         await usuario.click(screen.getByRole('button', { name: 'Guardar cambios' }));
@@ -110,11 +116,10 @@ describe('PacientePerfilPage', () => {
         });
     });
 
-    // La tabla (V2) deja guardar el número y el complemento en null, y el backend los manda así, aunque el tipo diga
-    // string.
+    // La tabla (V2) deja guardar el número y el complemento en null, y el backend los manda así.
     it('una ficha sin número ni complemento se guarda igual: van como texto vacío', async () => {
         const sinNumero = { ...FICHA, direccion: { ...FICHA.direccion, numero: null, complemento: null } };
-        vi.mocked(pacientesApi.miPerfil).mockResolvedValue(sinNumero as unknown as PacienteDetalle);
+        vi.mocked(pacientesApi.miPerfil).mockResolvedValue(sinNumero);
         vi.mocked(pacientesApi.actualizarPerfil).mockResolvedValue(FICHA);
         const usuario = userEvent.setup();
         dibujar();
