@@ -77,7 +77,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * solo del paciente: ahí ve su ficha y corrige su teléfono y su dirección (docs/adr/0017).
  */
 @WebMvcTest(controllers = PacienteController.class,
-        properties = "api.security.token.secret=secreto-solo-para-pruebas")
+        properties = "api.security.token.secret=secreto-solo-para-pruebas-de-32-bytes-o-mas")
 @Import({SecurityConfigurations.class, CorsConfig.class, TokenService.class, LimiteDeIntentosDeLogin.class})
 class PacienteControllerTest {
 

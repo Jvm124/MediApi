@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * que la base devuelva solo las programadas que todavía no llegan, y solo las de esa ficha.
  */
 @SpringBootTest(properties = {
-        "api.security.token.secret=secreto-solo-para-pruebas",
+        "api.security.token.secret=secreto-solo-para-pruebas-de-32-bytes-o-mas",
         // Sin admin inicial, como en AplicacionCompletaConMySQLTest.
         "api.admin.correo=",
         "api.admin.contrasenia="

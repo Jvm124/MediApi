@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * petición previa), sin el token, y solo sigue si la respuesta le da permiso a la página desde la que llama.
  */
 @WebMvcTest(controllers = CorsTest.ControladorDePrueba.class,
-        properties = "api.security.token.secret=secreto-solo-para-pruebas")
+        properties = "api.security.token.secret=secreto-solo-para-pruebas-de-32-bytes-o-mas")
 @Import({SecurityConfigurations.class, CorsConfig.class, TokenService.class, CorsTest.ControladorDePrueba.class})
 class CorsTest {
 

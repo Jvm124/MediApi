@@ -51,7 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * El médico ya no cancela: pide la cancelación con su motivo (docs/adr/0021).
  */
 @WebMvcTest(controllers = ConsultaController.class,
-        properties = "api.security.token.secret=secreto-solo-para-pruebas")
+        properties = "api.security.token.secret=secreto-solo-para-pruebas-de-32-bytes-o-mas")
 @Import({SecurityConfigurations.class, CorsConfig.class, TokenService.class})
 class ConsultaControllerTest {
 
