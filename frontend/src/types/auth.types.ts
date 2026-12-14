@@ -49,20 +49,8 @@ export interface CuentaActivada {
     correo: string;
 }
 
-export interface ReservarRequest {
-    medico: number;
-    paciente: number;
-    fecha: Date;
-}
-// CAMBIO IMPORTANTE:
-// Tu backend NO devuelve un objeto "user", devuelve el token y el rol como texto:
-//   { "token": "...", "rol": "PACIENTE" }
-// Así que la respuesta se declara con esa forma real.
-//
-// ⚠️ VERIFICA en el navegador (F12 → Network → clic en la petición "login"
-//    → pestaña "Response") que los campos se llamen EXACTAMENTE "token" y "rol".
-//    Si tu backend los nombra distinto (por ejemplo "tokenJWT"), cambia los
-//    nombres aquí para que coincidan.
+// Lo que responde POST /login: DatosTokenJWT del backend. AuthProvider guarda el token y después le pide el usuario,
+// con su rol, a getMe().
 export interface AuthResponse {
     token: string;
     rol: User['rol'];

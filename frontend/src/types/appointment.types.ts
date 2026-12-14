@@ -24,8 +24,7 @@ export interface EstadoAlReservar {
     reservada: Appointment;
 }
 
-// Vista del MÉDICO: le importa a qué paciente atiende.
-// Ajusta los nombres de campo a los de tu DTO real (DatosDetalleConsultaMedico).
+// Vista del MÉDICO: le importa a qué paciente atiende. Es DatosDetalleConsultaMedico del backend.
 export interface MedicoAppointment {
     id: number;
     idPaciente: number;

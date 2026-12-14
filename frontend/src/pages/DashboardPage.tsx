@@ -43,7 +43,6 @@ const DashboardPage = () => {
         appointmentsApi
             .getMyAppointments()
             .then(setAppointments)
-            // Sin mock: si falla, mostramos el error real (usando tu helper).
             .catch((err) => setError(getErrorMessage(err, 'No se pudieron cargar tus citas')))
             .finally(() => setLoading(false));
     }, []);
