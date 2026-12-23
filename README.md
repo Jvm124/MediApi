@@ -116,3 +116,9 @@ El servidor que entregue el frontend tiene que enviar la cabecera `Content-Secur
 ## Documentación
 
 Las decisiones, los problemas que aparecieron con su solución y las ideas pendientes están en [`docs/`](docs/README.md).
+
+## Autoría
+
+© 2026 José Vega. Este código es público para mostrar mi trabajo. No tiene licencia: si quieres usarlo, pídeme permiso.
+
+El backend empezó con Voll.med, el proyecto del curso de Spring Boot de Alura, y desde ahí lo amplié.
